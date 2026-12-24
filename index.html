@@ -85,7 +85,7 @@ textarea{resize:vertical;min-height:60px}
 .tgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .tgroup .gname{font-size:12px;color:var(--sub);min-width:4.5em}
 .chips{display:inline-flex;gap:4px;flex-wrap:wrap}
-.filterbox{background:var(--card);border-radius:12px;padding:10px;margin-bottom:10px;display:grid;gap:10px}
+.filterbox{background:var(--card);border-radius:12px;padding:10px;margin:10px 0;display:grid;gap:10px}
 .daterow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .daterow input{cursor:pointer;width:auto;flex:1;min-width:130px;max-width:180px;font-size:15px;padding:6px 8px}
 .presets{display:flex;gap:6px;flex-wrap:wrap}
@@ -100,22 +100,50 @@ input.dateinput{cursor:pointer}
 .dpgrid .sat{color:#2563eb}.dpgrid .sun{color:#e5484d}
 .dpgrid button.today{border-color:var(--accent)}
 .dpgrid button[aria-pressed="true"]{background:var(--accent);color:#fff}
-#cfDlg{width:min(480px,100% - 24px)}
-.cf{display:grid;grid-template-columns:5.5em 1fr;gap:8px 10px;margin:0 0 16px}
-.cf dt{color:var(--sub);font-size:13px}
+.cf{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:4px 0 16px;font-size:15px}
+.cf dt{color:var(--sub);font-size:13px;padding-top:2px}
 .cf dd{margin:0;white-space:pre-wrap;word-break:break-word}
 .cf .none{color:var(--sub)}
-.cf .thumbs{margin-top:0}
-.cf .thumbs img{width:56px;height:56px;cursor:default}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--text)}
+th.sortable[aria-sort="ascending"],th.sortable[aria-sort="descending"]{color:var(--accent)}
+body.locked header,body.locked main{display:none}
+#loginView{display:none;max-width:380px;margin:40px auto;padding:20px;background:var(--card);border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+body.locked #loginView{display:block}
+#loginView h1{font-size:20px;margin:0 0 4px}
+#loginView label{display:block;margin-top:12px;font-size:13px;color:var(--sub)}
+#loginView input{width:100%;box-sizing:border-box;margin-top:4px;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+#loginView .btn.primary{width:100%;margin-top:16px;padding:12px;font-size:16px}
+.linkbtn{background:none;border:none;color:var(--accent);font-size:13px;cursor:pointer;padding:8px 0;text-decoration:underline}
+.err{color:#e5484d;font-size:13px;min-height:1em;white-space:pre-wrap;margin-top:8px}
+.who{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.syncbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-top:-2px;margin-bottom:6px}
 </style>
 </head>
-<body>
+<body class="locked">
+<section id="loginView" aria-labelledby="lgTitle">
+  <h1 id="lgTitle">🗾 旅の記録マップ</h1>
+  <p class="msg" style="margin:0">登録したメールアドレスとパスワードでログインしてください。</p>
+  <form id="lgForm" novalidate>
+    <label>メールアドレス<input type="email" id="lgEmail" autocomplete="username" inputmode="email" required></label>
+    <label>パスワード<input type="password" id="lgPass" autocomplete="current-password" required></label>
+    <button type="submit" class="btn primary" id="lgBtn">ログイン</button>
+  </form>
+  <button type="button" class="linkbtn" id="lgReset">パスワードを忘れた場合（再設定メールを送る）</button>
+  <div class="err" id="lgErr" role="alert"></div>
+  <div class="msg" id="lgInfo" aria-live="polite"></div>
+</section>
 <header>
   <div class="hrow">
     <h1>🗾 旅の記録マップ</h1>
     <select id="mapSel" aria-label="記録マップを選択"></select>
     <button type="button" class="btn small" id="btnNewMap">＋ 新規マップ</button>
     <button type="button" class="btn small" id="btnSetting">⚙ 名前・タグの編集</button>
+  </div>
+  <div class="syncbar">
+    <span class="who" id="userInfo"></span>
+    <button type="button" class="btn small" id="btnSync">↻ 最新に更新</button>
+    <button type="button" class="btn small" id="btnLogout">ログアウト</button>
   </div>
   <div class="stats">
     <div class="stat"><b id="sPref">0/47</b><span>訪れた都道府県</span></div>
@@ -130,6 +158,13 @@ input.dateinput{cursor:pointer}
       <button type="button" id="tabList" aria-pressed="false">一覧</button>
     </div>
   </div>
+  <section id="viewMap">
+    <div class="mapwrap">
+      <div class="map" id="map"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <p class="msg">都道府県をタップすると記録の追加・閲覧ができます。色と数字は通算回数です（絞り込み中は条件に合う記録の回数）。</p>
+  </section>
   <div class="filterbox">
     <div>
       <div class="msg" style="margin-bottom:6px">期間で絞り込み</div>
@@ -147,18 +182,16 @@ input.dateinput{cursor:pointer}
     </div>
     <div class="msg" id="filterInfo" aria-live="polite"></div>
   </div>
-  <section id="viewMap">
-    <div class="mapwrap">
-      <div class="map" id="map"></div>
-      <div class="legend" id="legend"></div>
-    </div>
-    <p class="msg">都道府県をタップすると記録の追加・閲覧ができます。色と数字は通算回数です（絞り込み中は条件に合う記録の回数）。</p>
-  </section>
   <section id="viewList" hidden>
     <div class="bar">
       <div class="seg" role="group" aria-label="一覧の表示形式">
         <button type="button" id="lvTable" aria-pressed="true">表</button>
         <button type="button" id="lvCard" aria-pressed="false">カード</button>
+      </div>
+      <div class="seg" role="group" aria-label="並べ替えの基準">
+        <button type="button" data-skey="date" aria-pressed="true">日付</button>
+        <button type="button" data-skey="pref" aria-pressed="false">都道府県</button>
+        <button type="button" data-skey="nth" aria-pressed="false">通算</button>
       </div>
       <div class="seg" role="group" aria-label="並び順">
         <button type="button" id="sortAsc" aria-pressed="true">古い順</button>
@@ -171,9 +204,9 @@ input.dateinput{cursor:pointer}
     <button type="button" class="btn" id="btnExport">バックアップを保存（全マップ）</button>
     <button type="button" class="btn" id="btnImport">バックアップを読み込む</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <button type="button" class="btn primary" id="btnMigrate" hidden>この端末の記録をクラウドへ取り込む</button>
   </div>
   <p class="msg" id="storageMsg">データはこのブラウザ内（IndexedDB）に保存されます。ときどきバックアップを保存してください。</p>
-  <p class="msg" id="toast" aria-live="polite"></p>
 </main>
 <dialog id="dlg" aria-labelledby="dTitle">
   <div class="dhead">
@@ -197,20 +230,6 @@ input.dateinput{cursor:pointer}
       <div class="msg" id="fMsg" aria-live="polite"></div>
     </form>
     <div class="list" id="dList"></div>
-  </div>
-</dialog>
-<dialog id="cfDlg" aria-labelledby="cfTitle">
-  <div class="dhead"><h2 id="cfTitle">入力内容の確認</h2></div>
-  <div class="dbody">
-    <dl class="cf" id="cfBody"></dl>
-    <div class="err" id="cfErr" aria-live="polite"></div>
-    <div class="actions" style="justify-content:space-between">
-      <button type="button" class="btn danger" id="cfDiscard">破棄</button>
-      <span style="display:flex;gap:8px">
-        <button type="button" class="btn" id="cfEdit">編集に戻る</button>
-        <button type="button" class="btn primary" id="cfSave">保存</button>
-      </span>
-    </div>
   </div>
 </dialog>
 <dialog id="setDlg" aria-labelledby="setTitle">
@@ -248,24 +267,70 @@ input.dateinput{cursor:pointer}
   <div class="dpgrid" id="dpGrid"></div>
   <div class="actions"><button type="button" class="btn small" data-act="clear">クリア</button><button type="button" class="btn small" data-act="today">今日</button><button type="button" class="btn small" data-act="close">閉じる</button></div>
 </div></dialog>
+<dialog id="cfDlg" aria-labelledby="cfTitle">
+  <div class="dhead"><h2 id="cfTitle">入力内容の確認</h2></div>
+  <div class="dbody">
+    <dl class="cf" id="cfBody"></dl>
+    <div class="actions">
+      <button type="button" class="btn danger" id="cfDiscard">破棄</button>
+      <button type="button" class="btn" id="cfBack">編集に戻る</button>
+      <button type="button" class="btn primary" id="cfSave">保存</button>
+    </div>
+    <div class="msg" id="cfMsg" aria-live="polite"></div>
+  </div>
+</dialog>
 <dialog id="lightbox"><img id="lbImg" alt="拡大写真"></dialog>
 <script>
 (() => {
 'use strict';
-// [JISコード, 表示名, x, y, 幅, 高さ]（17×13.2 の座標）
+// [JISコード, 表示名, x, y, 幅, 高さ]（17×13.2 の座標。実際の位置関係に近づけてずらし配置）
 const PREFS = [
  [1,'北海道',14.3,0,2.6,2.2],
  [2,'青森',14.4,2.5,1.5,1],
- [5,'秋田',14.1,3.5,1.1,1],[3,'岩手',15.2,3.5,1.2,1],
- [15,'新潟',12.9,4.5,1.2,2],[6,'山形',14.1,4.5,1.1,1],[4,'宮城',15.2,4.5,1.1,1],
- [17,'石川',10.4,5.5,1,1],[16,'富山',11.4,5.5,1.5,1],[7,'福島',14.1,5.5,2,1],
- [18,'福井',9.9,6.5,1,1],[21,'岐阜',10.9,6.5,1,2],[20,'長野',11.9,6.5,1,2],[10,'群馬',12.9,6.5,1,1],[9,'栃木',13.9,6.5,1,1],[8,'茨城',14.9,6.5,1,2],
- [32,'島根',5.7,7.5,1.1,1],[31,'鳥取',6.8,7.5,1,1],[28,'兵庫',7.8,7.5,1.1,2],[26,'京都',8.9,7.5,1,1],[25,'滋賀',9.9,7.5,1,1],[11,'埼玉',12.9,7.5,2,1],
- [35,'山口',4.6,8.5,1.1,1],[34,'広島',5.7,8.5,1.1,1],[33,'岡山',6.8,8.5,1,1],[27,'大阪',8.9,8.5,1,1],[29,'奈良',9.9,8.5,1,1],[23,'愛知',10.9,8.5,1,1],[19,'山梨',11.9,8.5,1,1],[13,'東京',12.9,8.5,1,1],[12,'千葉',13.9,8.5,1.3,1.4],
- [30,'和歌山',8.9,9.5,1,1],[24,'三重',9.9,9.5,1.5,1],[22,'静岡',11.4,9.5,1.5,1],[14,'神奈川',12.9,9.5,1,1],
- [38,'愛媛',5.5,9.8,1.2,1],[37,'香川',6.7,9.8,1,1],[36,'徳島',7.7,9.8,1.1,1.15],[39,'高知',5.8,10.8,1.9,1],
- [42,'長崎',1.3,8.8,1,2],[41,'佐賀',2.3,8.8,1,1],[40,'福岡',3.3,8.8,1,1],[43,'熊本',2.3,9.8,1.2,1],[44,'大分',3.5,9.8,1,1],
- [46,'鹿児島',2.0,10.8,1.4,1.2],[45,'宮崎',3.4,10.8,1.1,1.2],
+ [5,'秋田',14.1,3.5,1.1,1],
+ [3,'岩手',15.2,3.5,1.2,1],
+ [15,'新潟',12.9,4.5,1.2,2],
+ [6,'山形',14.1,4.5,1.1,1],
+ [4,'宮城',15.2,4.5,1.1,1],
+ [17,'石川',10.4,5.5,1,1],
+ [16,'富山',11.4,5.5,1.5,1],
+ [7,'福島',14.1,5.5,2,1],
+ [18,'福井',9.9,6.5,1,1],
+ [21,'岐阜',10.9,6.5,1,2],
+ [20,'長野',11.9,6.5,1,2],
+ [10,'群馬',12.9,6.5,1,1],
+ [9,'栃木',13.9,6.5,1,1],
+ [8,'茨城',14.9,6.5,1,2],
+ [32,'島根',5.7,7.5,1.1,1],
+ [31,'鳥取',6.8,7.5,1,1],
+ [28,'兵庫',7.8,7.5,1.1,2],
+ [26,'京都',8.9,7.5,1,1],
+ [25,'滋賀',9.9,7.5,1,1],
+ [11,'埼玉',12.9,7.5,2,1],
+ [35,'山口',4.6,8.5,1.1,1],
+ [34,'広島',5.7,8.5,1.1,1],
+ [33,'岡山',6.8,8.5,1,1],
+ [27,'大阪',8.9,8.5,1,1],
+ [29,'奈良',9.9,8.5,1,1],
+ [23,'愛知',10.9,8.5,1,1],
+ [19,'山梨',11.9,8.5,1,1],
+ [13,'東京',12.9,8.5,1,1],
+ [12,'千葉',13.9,8.5,1.3,1.4],
+ [30,'和歌山',8.9,9.5,1,1],
+ [24,'三重',9.9,9.5,1.5,1],
+ [22,'静岡',11.4,9.5,1.5,1],
+ [14,'神奈川',12.9,9.5,1,1],
+ [38,'愛媛',5.5,9.8,1.2,1],
+ [37,'香川',6.7,9.8,1,1],
+ [36,'徳島',7.7,9.8,1.1,1.15],
+ [39,'高知',5.8,10.8,1.9,1],
+ [42,'長崎',1.3,8.8,1,2],
+ [41,'佐賀',2.3,8.8,1,1],
+ [40,'福岡',3.3,8.8,1,1],
+ [43,'熊本',2.3,9.8,1.2,1],
+ [44,'大分',3.5,9.8,1,1],
+ [46,'鹿児島',2.0,10.8,1.4,1.2],
+ [45,'宮崎',3.4,10.8,1.1,1.2],
  [47,'沖縄',0.3,12.0,1.4,1.1]
 ];
 const MAP_W = 17, MAP_H = 13.2;
@@ -282,6 +347,7 @@ const DEFAULT_TAGS = () => [
  {id:'p1',label:'観光',color:'#aed581',group:'目的'},{id:'p2',label:'仕事',color:'#90a4ae',group:'目的'},
  {id:'p3',label:'趣味',color:'#ce93d8',group:'目的'},{id:'p4',label:'登山',color:'#8d6e63',group:'目的'}
 ];
+// タグをグループ単位にまとめる（グループの並びは最初に出てきた順）
 const groupTags = tags => { const m = new Map(); tags.forEach(t => { const g = (t.group||'').trim() || 'その他'; if (!m.has(g)) m.set(g, []); m.get(g).push(t); }); return [...m]; };
 const HEAT = [
  {min:1,max:1,label:'1回',color:'#fee8c8'},{min:2,max:2,label:'2回',color:'#fdbb84'},{min:3,max:4,label:'3〜4回',color:'#fc8d59'},
@@ -361,6 +427,103 @@ function makeMemStore(useLS){
     deleteMap: async id => { d.visits = d.visits.filter(v => v.mapId !== id); d.maps = d.maps.filter(m => m.id !== id); save(); }
   };
 }
+// ---------- クラウド保存（Firebase） ----------
+const firebaseConfig = {
+  apiKey: "AIzaSyAYAbKl8G9xqARc9PCwKiFNC-b11Zghgu4",
+  authDomain: "travelmap-b9361.firebaseapp.com",
+  projectId: "travelmap-b9361",
+  storageBucket: "travelmap-b9361.firebasestorage.app",
+  messagingSenderId: "520421378740",
+  appId: "1:520421378740:web:0e76e8d95eb60a4427e5e1"
+};
+const FB_BASE = 'https://www.gstatic.com/firebasejs/10.12.2/';
+async function loadFirebase(){
+  const [a, au, fs] = await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f => import(FB_BASE + f)));
+  const app = a.initializeApp(firebaseConfig);
+  return {auth: au.getAuth(app), au, fdb: fs.getFirestore(app), fs};
+}
+const PHOTO_LIMIT = 900000;   // Firestoreの1件あたり上限（約1MB）に収める
+function fitPhoto(data){
+  if (typeof data !== 'string' || data.length <= PHOTO_LIMIT) return Promise.resolve(data);
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      let max = Math.min(1280, Math.max(img.width, img.height)), q = 0.75, out = data;
+      for (let k = 0; k < 8; k++){
+        const r = max / Math.max(img.width, img.height), cv = document.createElement('canvas');
+        cv.width = Math.round(img.width*r); cv.height = Math.round(img.height*r);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        out = cv.toDataURL('image/jpeg', q);
+        if (out.length <= PHOTO_LIMIT) break;
+        max = Math.round(max * 0.8); q = Math.max(0.5, q - 0.05);
+      }
+      res(out);
+    };
+    img.onerror = () => res(data);
+    img.src = data;
+  });
+}
+function makeCloudStore({fdb, fs}){
+  const {collection, doc, getDocs, setDoc, deleteDoc, query, where, writeBatch} = fs;
+  const C = n => collection(fdb, n);
+  const photoCache = new Map();
+  let seq = 0;
+  const newId = () => Date.now() * 1000 + (seq++ % 1000);
+  const plain = o => JSON.parse(JSON.stringify(o));
+  const delQuery = async q => {
+    const snap = await getDocs(q);
+    let b = writeBatch(fdb), n = 0;
+    for (const d of snap.docs){ b.delete(d.ref); if (++n >= 400){ await b.commit(); b = writeBatch(fdb); n = 0; } }
+    if (n) await b.commit();
+  };
+  return {
+    async getMaps(){ const snap = await getDocs(C('maps')); return snap.docs.map(d => d.data()).sort((a,b) => a.id - b.id); },
+    async putMap(m){ if (m.id == null) m.id = newId(); await setDoc(doc(fdb, 'maps', String(m.id)), plain(m)); return m.id; },
+    async getVisits(mapId){
+      const [vs, ps] = await Promise.all([
+        getDocs(query(C('visits'), where('mapId', '==', mapId))),
+        getDocs(query(C('photos'), where('mapId', '==', mapId)))]);
+      const ph = {};
+      ps.docs.forEach(d => { const p = d.data(); (ph[p.visitId] = ph[p.visitId] || []).push(p); });
+      return vs.docs.map(d => {
+        const v = d.data(), arr = (ph[v.id] || []).sort((a,b) => a.i - b.i).map(p => p.data);
+        v.photos = arr; photoCache.set(v.id, JSON.stringify(arr)); delete v.photoCount; return v;
+      });
+    },
+    async putVisit(v){
+      if (v.id == null) v.id = newId();
+      const photos = [];
+      for (const p of (v.photos || [])) photos.push(await fitPhoto(p));
+      const {photos: _p, ...rest} = v; rest.photoCount = photos.length;
+      await setDoc(doc(fdb, 'visits', String(v.id)), plain(rest));
+      const key = JSON.stringify(photos);
+      if (photoCache.get(v.id) !== key){
+        await delQuery(query(C('photos'), where('visitId', '==', v.id)));
+        for (let i = 0; i < photos.length; i++)
+          await setDoc(doc(fdb, 'photos', `${v.id}_${i}`), {visitId: v.id, mapId: v.mapId, i, data: photos[i]});
+        photoCache.set(v.id, key);
+      }
+      return v.id;
+    },
+    async delVisit(id){
+      await deleteDoc(doc(fdb, 'visits', String(id)));
+      await delQuery(query(C('photos'), where('visitId', '==', id))); photoCache.delete(id);
+    },
+    async deleteMap(id){
+      await delQuery(query(C('photos'), where('mapId', '==', id)));
+      await delQuery(query(C('visits'), where('mapId', '==', id)));
+      await deleteDoc(doc(fdb, 'maps', String(id)));
+    }
+  };
+}
+// この端末（ブラウザ）に残っている旧データ
+async function localVisitCount(){
+  try{
+    if (!window.indexedDB) return 0;
+    db = await Promise.race([openDB(), new Promise((_,rej) => setTimeout(() => rej('timeout'), 3000))]);
+    return await tx('visits', 'readonly', s => s.count());
+  }catch(e){ return 0; }
+}
 async function initStore(){
   try{
     if (!window.indexedDB) throw 0;
@@ -369,6 +532,25 @@ async function initStore(){
   }catch(e){}
   try{ localStorage.setItem('travelMap.test','1'); localStorage.removeItem('travelMap.test'); store = makeMemStore(true); storeKind = 'ls'; return; }catch(e){}
   store = makeMemStore(false); storeKind = 'mem';
+}
+async function importMaps(src){
+  let lastId = null, total = 0;
+  for (const m of src){
+    const names = new Set(maps.map(x => x.name));
+    let name = String(m.name || '読み込んだマップ'); if (names.has(name)) name += '（読込）';
+    const nm = {name, created:Date.now()};
+    if (Array.isArray(m.tags)) nm.tags = m.tags; else if (Array.isArray(m.types)) nm.types = m.types;
+    lastId = await store.putMap(nm);
+    for (const v of (m.visits || [])){
+      if (!Number.isInteger(v.pref) || v.pref < 1 || v.pref > 47) continue;
+      const nv = {mapId:lastId, pref:v.pref, date:String(v.date||''), place:String(v.place||''), memo:String(v.memo||''),
+        photos:Array.isArray(v.photos) ? v.photos.filter(p => typeof p === 'string' && p.startsWith('data:image/')) : [], updated:Date.now()};
+      if (Array.isArray(v.tagIds)) nv.tagIds = v.tagIds.map(String); else nv.typeId = String(v.typeId || '');
+      await store.putVisit(nv); total++;
+    }
+    maps = await store.getMaps();
+  }
+  return {lastId, total};
 }
 // ---------- 確認ダイアログ ----------
 function ask(msg, okLabel = 'OK', cancelLabel = 'キャンセル'){
@@ -385,8 +567,8 @@ function ask(msg, okLabel = 'OK', cancelLabel = 'キャンセル'){
 const notify = msg => ask(msg, 'OK', null);
 // ---------- 状態 ----------
 let maps = [], map = null, visits = [];
-let singleId = null, current = null, editingId = null, pending = [], selTags = new Set(), draft = null;
-let listMode = pref.get('listMode','table'), sortAsc = pref.get('sortAsc', true), filterTags = new Set();
+let singleId = null, current = null, editingId = null, pending = [], selTags = new Set();
+let listMode = pref.get('listMode','table'), sortAsc = pref.get('sortAsc', true), sortKey = pref.get('sortKey','date'), filterTags = new Set();
 let dateFrom = '', dateTo = '';
 const tagOf = id => map.tags.find(t => t.id === id);
 const tagsHTML = v => (v.tagIds||[]).map(tagOf).filter(Boolean)
@@ -412,6 +594,7 @@ function filterDesc(){
   if (names.length) parts.push(`タグ「${names.join('」かつ「')}」`);
   return parts.join('／');
 }
+// 旧版（種別）→ タグへの変換
 async function normalize(m, list){
   if (Array.isArray(m.tags)) return;
   const tags = DEFAULT_TAGS();
@@ -524,23 +707,38 @@ function renderPref(){
   $('dList').innerHTML = (isFiltered() ? `<div class="msg">絞り込み中：${esc(filterDesc())} の記録のみ表示（${dl.length}/${list.length}件）</div>` : '') +
     (dl.length ? dl.map(v => cardHTML(v,false)).join('') : `<div class="empty">${list.length ? '絞り込み条件に合う記録がありません' : 'まだ記録がありません'}</div>`);
 }
+const SORT_LABEL = {date:['古い順','新しい順'], pref:['北から','南から'], nth:['少ない順','多い順']};
+const th = (k, label) => {
+  const on = sortKey === k, st = on ? (sortAsc ? 'ascending' : 'descending') : 'none';
+  return `<th class="sortable" data-skey="${k}" aria-sort="${st}" tabindex="0" title="クリックで並べ替え">${label}${on ? (sortAsc ? ' ▲' : ' ▼') : ''}</th>`;
+};
+function setSort(k){
+  if (sortKey === k) sortAsc = !sortAsc; else { sortKey = k; sortAsc = true; }
+  pref.set('sortKey', sortKey); pref.set('sortAsc', sortAsc); renderList();
+}
 function renderList(){
   $('lvTable').setAttribute('aria-pressed', listMode === 'table');
   $('lvCard').setAttribute('aria-pressed', listMode !== 'table');
+  if (!SORT_LABEL[sortKey]) sortKey = 'date';
+  document.querySelectorAll('[data-skey]').forEach(b => b.setAttribute('aria-pressed', b.dataset.skey === sortKey));
   $('sortAsc').setAttribute('aria-pressed', sortAsc);
   $('sortDesc').setAttribute('aria-pressed', !sortAsc);
+  [$('sortAsc').textContent, $('sortDesc').textContent] = SORT_LABEL[sortKey];
   const list = shown();
   if (!list.length){ $('allList').innerHTML = `<div class="empty">${visits.length ? '該当する記録がありません' : 'まだ記録がありません。地図の都道府県をタップして追加しましょう。'}</div>`; return; }
   const nth = {}, counter = {};
   [...visits].sort(cmpDate).forEach(v => { counter[v.pref] = (counter[v.pref]||0) + 1; nth[v.id] = counter[v.pref]; });
-  const asc = [...list].sort(cmpDate), all = sortAsc ? asc : asc.reverse();
+  const no = {}; [...list].sort(cmpDate).forEach((v,i) => { no[v.id] = i + 1; });
+  const key = {date: () => 0, pref: (a,b) => a.pref - b.pref, nth: (a,b) => nth[a.id] - nth[b.id]}[sortKey];
+  const dir = sortAsc ? 1 : -1;
+  const all = [...list].sort((a,b) => dir * (key(a,b) || cmpDate(a,b)));
   if (listMode !== 'table'){ $('allList').innerHTML = `<div class="list">${all.map(v => cardHTML(v,true)).join('')}</div>`; return; }
   let year = null, rows = '';
   all.forEach((v,i) => {
     const y = (v.date || '').slice(0,4) || '日付なし';
-    if (y !== year){ year = y; rows += `<tr class="year"><td colspan="7">${esc(y)}${/^\d+$/.test(y) ? '年' : ''}</td></tr>`; }
+    if (sortKey === 'date' && y !== year){ year = y; rows += `<tr class="year"><td colspan="7">${esc(y)}${/^\d+$/.test(y) ? '年' : ''}</td></tr>`; }
     rows += `<tr data-pref="${v.pref}" data-vid="${v.id}" tabindex="0">
-      <td class="num">${sortAsc ? i+1 : all.length - i}</td>
+      <td class="num">${no[v.id]}</td>
       <td style="white-space:nowrap">${esc(v.date)}</td>
       <td style="white-space:nowrap">${esc(fullName(v.pref))}</td>
       <td class="num">${nth[v.id]}回目</td>
@@ -550,7 +748,7 @@ function renderList(){
     </tr>`;
   });
   $('allList').innerHTML = `<div class="tblwrap"><table>
-    <thead><tr><th>No.</th><th>日付</th><th>都道府県</th><th>通算</th><th>タグ</th><th>どこへ</th><th>一言メモ</th></tr></thead>
+    <thead><tr><th>No.</th>${th('date','日付')}${th('pref','都道府県')}${th('nth','通算')}<th>タグ</th><th>どこへ</th><th>一言メモ</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 function renderPreview(){
@@ -567,6 +765,7 @@ function tagGroupsHTML(sel, attr){
   }).join('')}</div>`).join('');
 }
 // ---------- 入力欄の例文データ（有名スポット／名物） ----------
+// 名物は「f:グルメ」「o:温泉」「g:名産品」
 const SPOTS = {
 1:['札幌時計台','小樽運河','函館山','旭山動物園','富良野のラベンダー畑','知床五湖','美瑛の青い池','洞爺湖','摩周湖','五稜郭'],
 2:['奥入瀬渓流','十和田湖','弘前城','八甲田山','三内丸山遺跡','白神山地','ねぶたの家 ワ・ラッセ','酸ヶ湯温泉'],
@@ -704,7 +903,7 @@ function initDatePicker(){
   $('dpYear').addEventListener('change', e => { const y = parseInt(e.target.value, 10); if (y >= 1900 && y <= 2100){ dpY = y; drawDP(); } });
 }
 function drawDP(){
-  const first = new Date(dpY, dpM, 1), offset = (first.getDay() + 6) % 7;
+  const first = new Date(dpY, dpM, 1), offset = (first.getDay() + 6) % 7; // 月曜=0
   const days = new Date(dpY, dpM + 1, 0).getDate(), today = ymd(new Date()), cur = dpTarget ? dpTarget.value : '';
   $('dpYear').value = dpY; $('dpMon').textContent = `${dpM + 1}月`;
   let h = ['月','火','水','木','金','土','日'].map((w,i) => `<span class="dow${i===5?' sat':i===6?' sun':''}">${w}</span>`).join('');
@@ -718,8 +917,8 @@ function drawDP(){
 // ---------- 記録フォーム ----------
 const today = () => ymd(new Date());
 function resetForm(){
-  editingId = null; pending = []; draft = null;
-  selTags = new Set();
+  editingId = null; pending = [];
+  selTags = new Set();   // 保存後・新規入力時はタグを未選択に戻す
   $('fDate').value = today(); $('fPlace').value = ''; $('fMemo').value = '';
   $('formTitle').textContent = '記録を追加'; $('fSubmit').textContent = '保存'; $('fCancel').hidden = true;
   $('fMsg').textContent = ''; renderPreview(); renderTagPick(); renderSuggest();
@@ -731,7 +930,7 @@ function startEdit(id){
   $('formTitle').textContent = '記録を編集'; $('fSubmit').textContent = '更新'; $('fCancel').hidden = false;
   renderPreview(); renderTagPick(); $('form').scrollIntoView({behavior:'smooth', block:'start'});
 }
-function resizeImage(file, max = 1600){
+function resizeImage(file, max = 1280){
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
@@ -739,7 +938,7 @@ function resizeImage(file, max = 1600){
       const cv = document.createElement('canvas');
       cv.width = Math.round(img.width*r); cv.height = Math.round(img.height*r);
       cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      URL.revokeObjectURL(url); res(cv.toDataURL('image/jpeg', 0.82));
+      URL.revokeObjectURL(url); res(cv.toDataURL('image/jpeg', 0.8));
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('画像を読み込めませんでした')); };
     img.src = url;
@@ -750,48 +949,6 @@ function openPref(code, id = null){
   singleId = id; current = code; resetForm(); renderPref();
   if (!$('dlg').open) $('dlg').showModal();
   if (id !== null) startEdit(id);
-}
-// 確認画面
-function showConfirm(){
-  if (!current) return;
-  const tagIds = map.tags.map(t => t.id).filter(id => selTags.has(id));
-  const v = {mapId:map.id, pref:current, date:$('fDate').value, tagIds,
-    place:$('fPlace').value.trim(), memo:$('fMemo').value.trim(), photos:[...pending], updated:Date.now()};
-  if (!v.date){ $('fMsg').textContent = '日付を入力してください'; return; }
-  if (editingId) v.id = editingId;
-  draft = v;
-  const none = '<span class="none">（なし）</span>';
-  const tags = tagsHTML(v);
-  $('cfBody').innerHTML =
-    `<dt>都道府県</dt><dd>${esc(fullName(v.pref))}</dd>` +
-    `<dt>いつ</dt><dd>${esc(fmtD(v.date))}</dd>` +
-    `<dt>タグ</dt><dd>${tags ? `<span class="chips">${tags}</span>` : none}</dd>` +
-    `<dt>どこへ</dt><dd>${v.place ? esc(v.place) : none}</dd>` +
-    `<dt>一言メモ</dt><dd>${v.memo ? esc(v.memo) : none}</dd>` +
-    `<dt>写真</dt><dd>${v.photos.length ? `<div class="thumbs">${v.photos.map((p,i) => `<img src="${p}" alt="写真${i+1}">`).join('')}</div>` : none}</dd>`;
-  const isEdit = !!editingId;
-  $('cfTitle').textContent = isEdit ? '更新内容の確認' : '入力内容の確認';
-  $('cfSave').textContent = isEdit ? '更新' : '保存';
-  $('cfDiscard').textContent = isEdit ? '変更を破棄' : '破棄';
-  $('cfErr').textContent = '';
-  $('cfDlg').showModal();
-}
-const toast = msg => { $('toast').textContent = msg; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').textContent = '', 4000); };
-async function confirmSave(){
-  if (!draft) return;
-  const isEdit = !!draft.id, name = fullName(draft.pref);
-  try{
-    await store.putVisit(draft);
-    visits = await store.getVisits(map.id);
-    $('cfDlg').close(); $('dlg').close(); draft = null;
-    renderAll();
-    toast(`${name}の記録を${isEdit ? '更新' : '保存'}しました`);
-  }catch(x){ $('cfErr').textContent = '保存に失敗しました：' + (x && x.message || '容量不足の可能性があります'); }
-}
-function confirmDiscard(){
-  draft = null;
-  $('cfDlg').close(); $('dlg').close();
-  toast('入力内容を破棄しました');
 }
 // ---------- マップ・タグ設定 ----------
 async function selectMap(id){
@@ -850,6 +1007,15 @@ function bind(){
   });
   $('lvTable').addEventListener('click', () => { listMode = 'table'; pref.set('listMode', listMode); renderList(); });
   $('lvCard').addEventListener('click', () => { listMode = 'card'; pref.set('listMode', listMode); renderList(); });
+  $('viewList').addEventListener('click', e => {
+    const b = e.target.closest('[data-skey]'); if (!b) return;
+    if (b.tagName === 'TH') setSort(b.dataset.skey);
+    else if (sortKey !== b.dataset.skey){ sortKey = b.dataset.skey; pref.set('sortKey', sortKey); renderList(); }
+  });
+  $('viewList').addEventListener('keydown', e => {
+    const t = e.target.closest('th[data-skey]');
+    if (t && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); setSort(t.dataset.skey); }
+  });
   $('sortAsc').addEventListener('click', () => { sortAsc = true; pref.set('sortAsc', true); renderList(); });
   $('sortDesc').addEventListener('click', () => { sortAsc = false; pref.set('sortAsc', false); renderList(); });
   $('mapSel').addEventListener('change', e => { filterTags.clear(); selectMap(+e.target.value); });
@@ -934,12 +1100,43 @@ function bind(){
     const i = e.target.dataset.rm; if (i === undefined) return;
     pending.splice(+i, 1); renderPreview();
   });
-  // 保存 → 確認画面
-  $('fSubmit').addEventListener('click', showConfirm);
-  $('cfSave').addEventListener('click', confirmSave);
-  $('cfEdit').addEventListener('click', () => { draft = null; $('cfDlg').close(); });
-  $('cfDiscard').addEventListener('click', confirmDiscard);
-  $('cfDlg').addEventListener('cancel', () => { draft = null; });   // Esc は「編集に戻る」扱い
+  let draft = null;
+  const closeAll = () => { $('cfDlg').close(); draft = null; resetForm(); $('dlg').close(); };
+  $('fSubmit').addEventListener('click', () => {
+    if (!current) return;
+    const tagIds = map.tags.map(t => t.id).filter(id => selTags.has(id));
+    const v = {mapId:map.id, pref:current, date:$('fDate').value, tagIds,
+      place:$('fPlace').value.trim(), memo:$('fMemo').value.trim(), photos:[...pending], updated:Date.now()};
+    if (!v.date){ $('fMsg').textContent = '日付を入力してください'; return; }
+    if (editingId) v.id = editingId;
+    draft = v;
+    const none = '<span class="none">（なし）</span>';
+    $('cfBody').innerHTML =
+      `<dt>都道府県</dt><dd>${esc(fullName(v.pref))}</dd>` +
+      `<dt>いつ</dt><dd>${esc(v.date)}</dd>` +
+      `<dt>タグ</dt><dd>${tagsHTML(v) || none}</dd>` +
+      `<dt>どこへ</dt><dd>${v.place ? esc(v.place) : none}</dd>` +
+      `<dt>一言メモ</dt><dd>${v.memo ? esc(v.memo) : none}</dd>` +
+      `<dt>写真</dt><dd>${v.photos.length ? `${v.photos.length}枚<div class="thumbs">${v.photos.map(p => `<img src="${p}" alt="">`).join('')}</div>` : none}</dd>`;
+    const isEdit = !!editingId;
+    $('cfTitle').textContent = isEdit ? '変更内容の確認' : '入力内容の確認';
+    $('cfSave').textContent = isEdit ? '更新' : '保存';
+    $('cfDiscard').textContent = isEdit ? '変更を破棄' : '破棄';
+    $('cfMsg').textContent = '';
+    $('cfDlg').showModal();
+  });
+  $('cfBack').addEventListener('click', () => $('cfDlg').close());
+  $('cfDiscard').addEventListener('click', closeAll);
+  $('cfSave').addEventListener('click', async () => {
+    if (!draft) return;
+    $('cfSave').disabled = true;
+    try{
+      await store.putVisit(draft);
+      visits = await store.getVisits(map.id);
+      closeAll(); renderAll();
+    }catch(x){ $('cfMsg').textContent = '保存に失敗しました：' + (x && x.message || '容量不足の可能性があります'); }
+    finally{ $('cfSave').disabled = false; }
+  });
   const listHandler = async e => {
     const img = e.target.closest('img[data-full]');
     if (img){ $('lbImg').src = img.src; $('lightbox').showModal(); return; }
@@ -986,42 +1183,114 @@ function bind(){
       if (Array.isArray(json.maps)) src = json.maps;
       else if (Array.isArray(json.visits)) src = [{name:'読み込んだマップ', visits:json.visits.map(v => ({...v, typeId:'t' + (v.type || 3)}))}];
       if (!src.length){ await notify('読み込めるデータがありませんでした'); return; }
-      let lastId = null, total = 0;
-      for (const m of src){
-        const names = new Set(maps.map(x => x.name));
-        let name = String(m.name || '読み込んだマップ'); if (names.has(name)) name += '（読込）';
-        const nm = {name, created:Date.now()};
-        if (Array.isArray(m.tags)) nm.tags = m.tags; else if (Array.isArray(m.types)) nm.types = m.types;
-        lastId = await store.putMap(nm);
-        for (const v of (m.visits || [])){
-          if (!Number.isInteger(v.pref) || v.pref < 1 || v.pref > 47) continue;
-          const nv = {mapId:lastId, pref:v.pref, date:String(v.date||''), place:String(v.place||''), memo:String(v.memo||''),
-            photos:Array.isArray(v.photos) ? v.photos.filter(p => typeof p === 'string' && p.startsWith('data:image/')) : [], updated:Date.now()};
-          if (Array.isArray(v.tagIds)) nv.tagIds = v.tagIds.map(String); else nv.typeId = String(v.typeId || '');
-          await store.putVisit(nv); total++;
-        }
-        maps = await store.getMaps();
-      }
+      const {lastId, total} = await importMaps(src);
       filterTags.clear(); await selectMap(lastId);
       await notify(`${src.length}個のマップ（記録${total}件）を新しいマップとして読み込みました`);
     }catch(x){ await notify('ファイルを読み込めませんでした'); }
   });
 }
 // ---------- 起動 ----------
-(async () => {
-  buildMap(); bind();
-  try{
-    await initStore();
-    if (storeKind !== 'idb') $('storageMsg').innerHTML = storeKind === 'ls'
-      ? '⚠ この環境ではIndexedDBが使えないため、簡易保存（localStorage・容量約5MB）で動作しています。'
-      : '<b style="color:#e5484d">⚠ この環境ではデータを保存できません（閉じると消えます）。</b>OneDrive/SharePoint/Teamsのプレビューで開いている可能性があります。Safari・Chrome・Edgeで直接開いてください。';
-    maps = await store.getMaps();
-    if (!maps.length){ await store.putMap({name:'マイマップ', tags:DEFAULT_TAGS(), created:Date.now()}); maps = await store.getMaps(); }
-    await selectMap(pref.get('mapId', maps[0].id));
-    try{ if (storeKind === 'idb' && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
-  }catch(x){
-    $('storageMsg').textContent = '起動時にエラーが発生しました：' + (x && x.message || x);
+const AUTH_ERR = {
+  'auth/invalid-credential':'メールアドレスまたはパスワードが違います', 'auth/wrong-password':'メールアドレスまたはパスワードが違います',
+  'auth/user-not-found':'メールアドレスまたはパスワードが違います', 'auth/invalid-email':'メールアドレスの形式が正しくありません',
+  'auth/missing-password':'パスワードを入力してください', 'auth/too-many-requests':'試行回数が多すぎます。しばらく待ってから再度お試しください',
+  'auth/network-request-failed':'ネットワークに接続できません', 'auth/user-disabled':'このアカウントは無効になっています',
+  'auth/unauthorized-domain':'このURLはFirebaseで許可されていません（Authentication → 設定 → 承認済みドメイン に追加してください）'
+};
+const authMsg = x => AUTH_ERR[x && x.code] || ('エラー：' + (x && (x.code || x.message) || x));
+let fb = null, started = false;
+function showLogin(err = ''){
+  document.body.classList.add('locked');
+  $('lgErr').textContent = err; $('lgBtn').disabled = false;
+}
+async function startApp(user){
+  started = true;
+  document.body.classList.remove('locked');
+  $('userInfo').textContent = user.email || '';
+  store = makeCloudStore(fb); storeKind = 'cloud';
+  $('storageMsg').textContent = 'データはクラウド（Firebase）に保存され、ログインしたすべての端末で同じ記録が見られます。';
+  maps = await store.getMaps();
+  if (!maps.length){ await store.putMap({name:'マイマップ', tags:DEFAULT_TAGS(), created:Date.now()}); maps = await store.getMaps(); }
+  await selectMap(pref.get('mapId', maps[0].id));
+  if (!pref.get('migrated', false)){
+    const n = await localVisitCount();
+    if (n > 0){ $('btnMigrate').hidden = false; $('btnMigrate').textContent = `この端末の記録（${n}件）をクラウドへ取り込む`; }
   }
+}
+async function refresh(){
+  if (!started || document.querySelector('dialog[open]')) return;
+  try{
+    maps = await store.getMaps();
+    if (!maps.length) return;
+    await selectMap(map && maps.some(m => m.id === map.id) ? map.id : maps[0].id);
+  }catch(e){}
+}
+function bindAuth(){
+  $('lgForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('lgEmail').value.trim(), pass = $('lgPass').value;
+    if (!email || !pass){ $('lgErr').textContent = 'メールアドレスとパスワードを入力してください'; return; }
+    if (!fb){ $('lgErr').textContent = 'Firebaseを読み込めていません。ページを再読み込みしてください'; return; }
+    $('lgErr').textContent = ''; $('lgInfo').textContent = 'ログイン中…'; $('lgBtn').disabled = true;
+    try{ await fb.au.signInWithEmailAndPassword(fb.auth, email, pass); $('lgPass').value = ''; }
+    catch(x){ $('lgErr').textContent = authMsg(x); }
+    finally{ $('lgInfo').textContent = ''; $('lgBtn').disabled = false; }
+  });
+  $('lgReset').addEventListener('click', async () => {
+    const email = $('lgEmail').value.trim();
+    if (!email){ $('lgErr').textContent = '上の欄にメールアドレスを入力してから押してください'; return; }
+    if (!fb) return;
+    try{ await fb.au.sendPasswordResetEmail(fb.auth, email); $('lgErr').textContent = ''; $('lgInfo').textContent = 'パスワード再設定のメールを送りました（届かない場合は迷惑メールフォルダも確認してください）'; }
+    catch(x){ $('lgErr').textContent = authMsg(x); }
+  });
+  $('btnLogout').addEventListener('click', async () => {
+    if (!await ask('ログアウトしますか？', 'ログアウト')) return;
+    try{ await fb.au.signOut(fb.auth); }catch(e){}
+    location.reload();
+  });
+  $('btnSync').addEventListener('click', async () => {
+    $('btnSync').disabled = true; await refresh(); $('btnSync').disabled = false;
+  });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(); });
+  $('btnMigrate').addEventListener('click', async () => {
+    if (!await ask('この端末（ブラウザ）に保存されている記録を、クラウドに新しいマップとして取り込みます。\n※ 1回だけ実行してください（2回行うと重複します）。\n※ 写真が多いと時間がかかります。', '取り込む')) return;
+    $('btnMigrate').disabled = true; $('btnMigrate').textContent = '取り込み中…（画面を閉じないでください）';
+    try{
+      const lm = await IDB.getMaps(), src = [];
+      for (const m of lm){
+        const vs = await IDB.getVisits(m.id);
+        if (vs.length) src.push({name:m.name, tags:m.tags, types:m.types, visits:vs.map(v => v.tagIds ? v : {...v, typeId:v.typeId || ('t' + (v.type || 3))})});
+      }
+      // クラウド側が空のマップ1つだけなら、それを消してから取り込む
+      if (maps.length === 1 && !(await store.getVisits(maps[0].id)).length){ await store.deleteMap(maps[0].id); maps = []; }
+      const {lastId, total} = await importMaps(src);
+      maps = await store.getMaps();
+      if (!maps.length){ await store.putMap({name:'マイマップ', tags:DEFAULT_TAGS(), created:Date.now()}); maps = await store.getMaps(); }
+      pref.set('migrated', true); $('btnMigrate').hidden = true;
+      filterTags.clear(); await selectMap(lastId != null ? lastId : maps[0].id);
+      await notify(`${src.length}個のマップ（記録${total}件）をクラウドへ取り込みました`);
+    }catch(x){
+      $('btnMigrate').textContent = 'この端末の記録をクラウドへ取り込む（再試行）';
+      await notify('取り込みに失敗しました：' + (x && (x.code || x.message) || x));
+    }finally{ $('btnMigrate').disabled = false; }
+  });
+}
+(async () => {
+  buildMap(); bind(); bindAuth();
+  try{ fb = await loadFirebase(); }
+  catch(x){ showLogin('Firebaseを読み込めませんでした。インターネット接続を確認して、ページを再読み込みしてください。'); return; }
+  fb.au.onAuthStateChanged(fb.auth, async user => {
+    if (!user){ started = false; showLogin(); return; }
+    if (started) return;
+    try{ await startApp(user); }
+    catch(x){
+      started = false;
+      const denied = x && (x.code === 'permission-denied' || /permission/i.test(x.message || ''));
+      try{ await fb.au.signOut(fb.auth); }catch(e){}
+      showLogin(denied ? `${user.email} には閲覧・保存の権限がありません。\nFirestoreのルールにこのメールアドレスが入っているか確認してください。`
+                       : '起動時にエラーが発生しました：' + (x && (x.code || x.message) || x));
+    }
+  });
 })();
 })();
 </script>
