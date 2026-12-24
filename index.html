@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>旅の記録マップ</title>
 <style>
-:root{--bg:#f5f6f8;--card:#fff;--text:#1f2328;--sub:#667085;--line:#d9dde3;--accent:#2563eb;--lv0:#ffffff;--hover:#eef2ff}
-@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1b2027;--text:#e8eaed;--sub:#9aa4b2;--line:#2f3742;--accent:#6ea0ff;--lv0:#262c35;--hover:#232a36}}
+:root{--bg:#f5f6f8;--card:#fff;--text:#1f2328;--sub:#667085;--line:#d9dde3;--accent:#2563eb;--lv0:#ffffff;--hover:#eef2ff;--sea:#eaf3fb}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--card:#1b2027;--text:#e8eaed;--sub:#9aa4b2;--line:#2f3742;--accent:#6ea0ff;--lv0:#262c35;--hover:#232a36;--sea:#16212c}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;-webkit-tap-highlight-color:transparent}
 header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px}
@@ -28,13 +28,14 @@ main{max-width:960px;margin:0 auto;padding:12px}
 .btn.danger{color:#e5484d}
 .btn.small{padding:4px 8px;font-size:12px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.mapwrap{background:var(--card);border-radius:14px;padding:10px;container-type:inline-size}
-.map{display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(12,calc((100cqw - 42px) / 15));gap:3px}
-.pref{height:100%;min-width:0;border:1px solid var(--line);border-radius:6px;padding:0;cursor:pointer;position:relative;
-  font-size:clamp(7px,2.1cqw,14px);font-weight:600;line-height:1.1;display:flex;align-items:center;justify-content:center;
+.mapwrap{background:var(--sea);border-radius:14px;padding:10px;container-type:inline-size}
+.map{position:relative;aspect-ratio:17/13.2}
+.pref{position:absolute;min-width:0;flex-direction:column;gap:0;border:1px solid #b8c0cc;border-radius:7px;padding:0;cursor:pointer;
+  font-size:clamp(7px,1.9cqw,13px);font-weight:600;line-height:1.1;display:flex;align-items:center;justify-content:center;
   color:var(--text);background:var(--lv0);transition:transform .1s}
-.pref:active{transform:scale(.93)}
-.pref .cnt{position:absolute;right:2px;bottom:1px;font-size:.75em;opacity:.8}
+.pref:active{filter:brightness(.9)}
+.pref .cnt{font-size:1.45em;font-weight:800;line-height:1}
+.pref .cnt:empty{display:none}
 .legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px;font-size:12px;color:var(--sub)}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);vertical-align:-3px;margin-right:4px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -75,16 +76,39 @@ textarea{resize:vertical;min-height:60px}
 #lightbox img{display:block;max-width:96vw;max-height:88dvh}
 .msg{font-size:12px;color:var(--sub)}
 .err{font-size:12px;color:#e5484d}
-.trow{display:grid;grid-template-columns:44px 1fr auto auto;gap:6px;align-items:center;background:var(--bg);border-radius:10px;padding:8px;margin-top:6px}
+.trow{display:grid;grid-template-columns:44px 1fr 6.5em auto auto;gap:6px;align-items:center;background:var(--bg);border-radius:10px;padding:8px;margin-top:6px}
 .trow input[type=color]{padding:2px;height:40px}
-.tagpick{display:flex;flex-wrap:wrap;gap:6px}
+.tagpick{display:flex;flex-direction:column;align-items:stretch;gap:6px}
 .tagpick button{border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:99px;padding:6px 12px;font-size:14px;cursor:pointer}
 .tagpick button[aria-pressed="true"]{border-color:transparent}
-.tagpick button.clear{border-style:dashed;color:var(--sub)}
+.tagpick button.clear{border-style:dashed;color:var(--sub);align-self:flex-start}
+.tgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tgroup .gname{font-size:12px;color:var(--sub);min-width:4.5em}
 .chips{display:inline-flex;gap:4px;flex-wrap:wrap}
-.filterbox{background:var(--card);border-radius:12px;padding:10px;margin-bottom:10px}
-.sgbox{display:grid;gap:4px}
-</style></head>
+.filterbox{background:var(--card);border-radius:12px;padding:10px;margin-bottom:10px;display:grid;gap:10px}
+.daterow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.daterow input{cursor:pointer;width:auto;flex:1;min-width:130px;max-width:180px;font-size:15px;padding:6px 8px}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:99px;padding:4px 10px;font-size:12px;cursor:pointer}
+input.dateinput{cursor:pointer}
+.dp{width:min(340px,100% - 24px)}
+.dphead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.dphead input{width:5em;padding:4px;font-size:15px;text-align:right}
+.dpgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:10px}
+.dpgrid .dow{text-align:center;font-size:12px;color:var(--sub);padding:2px 0}
+.dpgrid button{border:1px solid transparent;background:var(--bg);color:var(--text);border-radius:8px;padding:8px 0;font-size:15px;cursor:pointer}
+.dpgrid .sat{color:#2563eb}.dpgrid .sun{color:#e5484d}
+.dpgrid button.today{border-color:var(--accent)}
+.dpgrid button[aria-pressed="true"]{background:var(--accent);color:#fff}
+#cfDlg{width:min(480px,100% - 24px)}
+.cf{display:grid;grid-template-columns:5.5em 1fr;gap:8px 10px;margin:0 0 16px}
+.cf dt{color:var(--sub);font-size:13px}
+.cf dd{margin:0;white-space:pre-wrap;word-break:break-word}
+.cf .none{color:var(--sub)}
+.cf .thumbs{margin-top:0}
+.cf .thumbs img{width:56px;height:56px;cursor:default}
+</style>
+</head>
 <body>
 <header>
   <div class="hrow">
@@ -99,7 +123,6 @@ textarea{resize:vertical;min-height:60px}
     <div class="stat"><b id="sVisits">0</b><span>記録した回数</span></div>
   </div>
 </header>
-
 <main>
   <div class="bar">
     <div class="seg" role="group" aria-label="ページ切替">
@@ -108,19 +131,29 @@ textarea{resize:vertical;min-height:60px}
     </div>
   </div>
   <div class="filterbox">
-    <div class="msg" style="margin-bottom:6px">タグで絞り込み（複数選択すると、すべてのタグが付いた記録だけ表示）</div>
-    <div class="tagpick" id="tagFilter" role="group" aria-label="タグで絞り込み"></div>
-    <div class="msg" id="filterInfo" aria-live="polite" style="margin-top:6px"></div>
+    <div>
+      <div class="msg" style="margin-bottom:6px">期間で絞り込み</div>
+      <div class="daterow">
+        <input type="text" readonly inputmode="none" class="dateinput" placeholder="日付を選択" id="dFrom" aria-label="開始日">
+        <span class="msg">〜</span>
+        <input type="text" readonly inputmode="none" class="dateinput" placeholder="日付を選択" id="dTo" aria-label="終了日">
+        <button type="button" class="btn small" id="dClear">期間をクリア</button>
+      </div>
+      <div class="presets" id="dPresets" style="margin-top:6px"></div>
+    </div>
+    <div>
+      <div class="msg" style="margin-bottom:6px">タグで絞り込み（複数選択すると、すべてのタグが付いた記録だけ表示）</div>
+      <div class="tagpick" id="tagFilter" role="group" aria-label="タグで絞り込み"></div>
+    </div>
+    <div class="msg" id="filterInfo" aria-live="polite"></div>
   </div>
-
   <section id="viewMap">
     <div class="mapwrap">
       <div class="map" id="map"></div>
       <div class="legend" id="legend"></div>
     </div>
-    <p class="msg">都道府県をタップすると記録の追加・閲覧ができます。色と右下の数字は通算回数です（絞り込み中は条件に合う記録の回数）。</p>
+    <p class="msg">都道府県をタップすると記録の追加・閲覧ができます。色と数字は通算回数です（絞り込み中は条件に合う記録の回数）。</p>
   </section>
-
   <section id="viewList" hidden>
     <div class="bar">
       <div class="seg" role="group" aria-label="一覧の表示形式">
@@ -134,15 +167,14 @@ textarea{resize:vertical;min-height:60px}
     </div>
     <div id="allList"></div>
   </section>
-
   <div class="tools">
     <button type="button" class="btn" id="btnExport">バックアップを保存（全マップ）</button>
     <button type="button" class="btn" id="btnImport">バックアップを読み込む</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
   </div>
   <p class="msg" id="storageMsg">データはこのブラウザ内（IndexedDB）に保存されます。ときどきバックアップを保存してください。</p>
+  <p class="msg" id="toast" aria-live="polite"></p>
 </main>
-
 <dialog id="dlg" aria-labelledby="dTitle">
   <div class="dhead">
     <h2 id="dTitle"></h2>
@@ -152,14 +184,10 @@ textarea{resize:vertical;min-height:60px}
     <div class="summary" id="dSummary"></div>
     <form class="add" id="form">
       <h3 id="formTitle">記録を追加</h3>
-      <label>いつ<input type="date" id="fDate" required></label>
+      <label>いつ<input type="text" readonly inputmode="none" class="dateinput" placeholder="日付を選択" id="fDate"></label>
       <div><div class="msg" style="margin-bottom:4px">タグ（複数選択可）</div><div class="tagpick" id="fTags" role="group" aria-label="タグ"></div></div>
-      <div class="sgbox">
-        <label>どこへ（地名・スポット）<input type="text" id="fPlace" maxlength="60"></label>
-      </div>
-      <div class="sgbox">
-        <label>一言メモ<textarea id="fMemo" maxlength="200" rows="6"></textarea></label>
-      </div>
+      <label>どこへ（地名・スポット）<input type="text" id="fPlace" maxlength="60"></label>
+      <label>一言メモ<textarea id="fMemo" maxlength="200" rows="6"></textarea></label>
       <label>写真（複数可）<input type="file" id="fPhotos" accept="image/*" multiple></label>
       <div class="thumbs" id="fPreview"></div>
       <div class="actions">
@@ -171,7 +199,20 @@ textarea{resize:vertical;min-height:60px}
     <div class="list" id="dList"></div>
   </div>
 </dialog>
-
+<dialog id="cfDlg" aria-labelledby="cfTitle">
+  <div class="dhead"><h2 id="cfTitle">入力内容の確認</h2></div>
+  <div class="dbody">
+    <dl class="cf" id="cfBody"></dl>
+    <div class="err" id="cfErr" aria-live="polite"></div>
+    <div class="actions" style="justify-content:space-between">
+      <button type="button" class="btn danger" id="cfDiscard">破棄</button>
+      <span style="display:flex;gap:8px">
+        <button type="button" class="btn" id="cfEdit">編集に戻る</button>
+        <button type="button" class="btn primary" id="cfSave">保存</button>
+      </span>
+    </div>
+  </div>
+</dialog>
 <dialog id="setDlg" aria-labelledby="setTitle">
   <div class="dhead">
     <h2 id="setTitle">マップの設定</h2>
@@ -180,7 +221,7 @@ textarea{resize:vertical;min-height:60px}
   <form class="dbody" id="setForm">
     <label>マップの名前<input type="text" id="setName" maxlength="40" placeholder="例：家族旅行／出張／ラーメン巡り"></label>
     <h3 style="margin-top:14px">タグ</h3>
-    <p class="msg" style="margin:4px 0 0">色・名前を編集できます。▲で並び順を変更できます。</p>
+    <p class="msg" style="margin:4px 0 0">色・名前・グループを編集できます。▲で並び順を変更できます。</p>
     <div id="tagRows"></div>
     <div class="bar" style="margin-top:8px">
       <button type="button" class="btn small" id="addTag">＋ タグを追加</button>
@@ -193,30 +234,55 @@ textarea{resize:vertical;min-height:60px}
     </div>
   </form>
 </dialog>
-
 <dialog id="askDlg" style="width:min(400px,100% - 32px)"><div class="dbody">
   <p id="askMsg" style="white-space:pre-wrap;margin:4px 0 16px"></p>
   <div class="actions"><button type="button" class="btn" id="askCancel">キャンセル</button><button type="button" class="btn primary" id="askOk">OK</button></div>
+</div></dialog>
+<datalist id="groupList"></datalist>
+<dialog id="dpDlg" class="dp" aria-label="日付を選択"><div class="dbody">
+  <div class="dphead">
+    <button type="button" class="btn small" data-nav="-1" aria-label="前の月">◀</button>
+    <span><input type="number" id="dpYear" min="1900" max="2100" aria-label="年">年 <b id="dpMon"></b></span>
+    <button type="button" class="btn small" data-nav="1" aria-label="次の月">▶</button>
+  </div>
+  <div class="dpgrid" id="dpGrid"></div>
+  <div class="actions"><button type="button" class="btn small" data-act="clear">クリア</button><button type="button" class="btn small" data-act="today">今日</button><button type="button" class="btn small" data-act="close">閉じる</button></div>
 </div></dialog>
 <dialog id="lightbox"><img id="lbImg" alt="拡大写真"></dialog>
 <script>
 (() => {
 'use strict';
+// [JISコード, 表示名, x, y, 幅, 高さ]（17×13.2 の座標）
 const PREFS = [
- [1,'北海道',13,0,2,2],[2,'青森',13,2],[3,'岩手',13,3],[4,'宮城',13,4],[5,'秋田',12,3],[6,'山形',12,4],[7,'福島',13,5],
- [8,'茨城',12,6],[9,'栃木',12,5],[10,'群馬',11,5],[11,'埼玉',11,6],[12,'千葉',12,7],[13,'東京',11,7],[14,'神奈川',11,8],
- [15,'新潟',11,4],[16,'富山',10,5],[17,'石川',9,5],[18,'福井',8,5],[19,'山梨',10,7],[20,'長野',10,6],[21,'岐阜',9,6],
- [22,'静岡',10,8],[23,'愛知',9,7],[24,'三重',8,7],[25,'滋賀',8,6],[26,'京都',7,6],[27,'大阪',6,7],[28,'兵庫',6,6],
- [29,'奈良',7,7],[30,'和歌山',6,8],[31,'鳥取',5,6],[32,'島根',4,6],[33,'岡山',5,7],[34,'広島',4,7],[35,'山口',3,7],
- [36,'徳島',5,8],[37,'香川',4,8],[38,'愛媛',3,8],[39,'高知',4,9],[40,'福岡',2,7],[41,'佐賀',1,7],[42,'長崎',0,8],
- [43,'熊本',1,8],[44,'大分',2,8],[45,'宮崎',2,9],[46,'鹿児島',1,9],[47,'沖縄',0,11]
+ [1,'北海道',14.3,0,2.6,2.2],
+ [2,'青森',14.4,2.5,1.5,1],
+ [5,'秋田',14.1,3.5,1.1,1],[3,'岩手',15.2,3.5,1.2,1],
+ [15,'新潟',12.9,4.5,1.2,2],[6,'山形',14.1,4.5,1.1,1],[4,'宮城',15.2,4.5,1.1,1],
+ [17,'石川',10.4,5.5,1,1],[16,'富山',11.4,5.5,1.5,1],[7,'福島',14.1,5.5,2,1],
+ [18,'福井',9.9,6.5,1,1],[21,'岐阜',10.9,6.5,1,2],[20,'長野',11.9,6.5,1,2],[10,'群馬',12.9,6.5,1,1],[9,'栃木',13.9,6.5,1,1],[8,'茨城',14.9,6.5,1,2],
+ [32,'島根',5.7,7.5,1.1,1],[31,'鳥取',6.8,7.5,1,1],[28,'兵庫',7.8,7.5,1.1,2],[26,'京都',8.9,7.5,1,1],[25,'滋賀',9.9,7.5,1,1],[11,'埼玉',12.9,7.5,2,1],
+ [35,'山口',4.6,8.5,1.1,1],[34,'広島',5.7,8.5,1.1,1],[33,'岡山',6.8,8.5,1,1],[27,'大阪',8.9,8.5,1,1],[29,'奈良',9.9,8.5,1,1],[23,'愛知',10.9,8.5,1,1],[19,'山梨',11.9,8.5,1,1],[13,'東京',12.9,8.5,1,1],[12,'千葉',13.9,8.5,1.3,1.4],
+ [30,'和歌山',8.9,9.5,1,1],[24,'三重',9.9,9.5,1.5,1],[22,'静岡',11.4,9.5,1.5,1],[14,'神奈川',12.9,9.5,1,1],
+ [38,'愛媛',5.5,9.8,1.2,1],[37,'香川',6.7,9.8,1,1],[36,'徳島',7.7,9.8,1.1,1.15],[39,'高知',5.8,10.8,1.9,1],
+ [42,'長崎',1.3,8.8,1,2],[41,'佐賀',2.3,8.8,1,1],[40,'福岡',3.3,8.8,1,1],[43,'熊本',2.3,9.8,1.2,1],[44,'大分',3.5,9.8,1,1],
+ [46,'鹿児島',2.0,10.8,1.4,1.2],[45,'宮崎',3.4,10.8,1.1,1.2],
+ [47,'沖縄',0.3,12.0,1.4,1.1]
 ];
+const MAP_W = 17, MAP_H = 13.2;
 const FULL = {1:'北海道',13:'東京都',26:'京都府',27:'大阪府'};
 const fullName = c => FULL[c] || ((PREFS.find(p=>p[0]===c)||[0,'?'])[1] + '県');
 const DEFAULT_TAGS = () => [
- {id:'g1',label:'宿泊',color:'#ff8a65'},{id:'g2',label:'日帰り',color:'#ffd54f'},{id:'g3',label:'車',color:'#81c784'},
- {id:'g4',label:'電車',color:'#64b5f6'},{id:'g5',label:'新幹線',color:'#4dd0e1'},{id:'g6',label:'飛行機',color:'#9575cd'}
+ {id:'w1',label:'正明',color:'#64b5f6',group:'だれが'},{id:'w2',label:'真里',color:'#f06292',group:'だれが'},
+ {id:'w3',label:'綾太',color:'#4db6ac',group:'だれが'},{id:'w4',label:'あやの',color:'#ffb74d',group:'だれが'},
+ {id:'m1',label:'車',color:'#81c784',group:'交通手段'},{id:'m2',label:'新幹線',color:'#4dd0e1',group:'交通手段'},
+ {id:'m3',label:'飛行機',color:'#9575cd',group:'交通手段'},{id:'m4',label:'電車',color:'#7986cb',group:'交通手段'},
+ {id:'s1',label:'日帰り',color:'#ffd54f',group:'期間'},{id:'s2',label:'1泊',color:'#ffab91',group:'期間'},
+ {id:'s3',label:'2泊',color:'#ff8a65',group:'期間'},{id:'s4',label:'3泊',color:'#f4511e',group:'期間'},
+ {id:'s5',label:'4泊以上',color:'#bf360c',group:'期間'},
+ {id:'p1',label:'観光',color:'#aed581',group:'目的'},{id:'p2',label:'仕事',color:'#90a4ae',group:'目的'},
+ {id:'p3',label:'趣味',color:'#ce93d8',group:'目的'},{id:'p4',label:'登山',color:'#8d6e63',group:'目的'}
 ];
+const groupTags = tags => { const m = new Map(); tags.forEach(t => { const g = (t.group||'').trim() || 'その他'; if (!m.has(g)) m.set(g, []); m.get(g).push(t); }); return [...m]; };
 const HEAT = [
  {min:1,max:1,label:'1回',color:'#fee8c8'},{min:2,max:2,label:'2回',color:'#fdbb84'},{min:3,max:4,label:'3〜4回',color:'#fc8d59'},
  {min:5,max:9,label:'5〜9回',color:'#e34a33'},{min:10,max:Infinity,label:'10回以上',color:'#b30000'}
@@ -232,7 +298,6 @@ const chip = (color, label) => `<span class="chip" style="background:${esc(color
 const uid = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const pref = { get(k,d){ try{ const v = localStorage.getItem('travelMap.'+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
                set(k,v){ try{ localStorage.setItem('travelMap.'+k, JSON.stringify(v)); }catch(e){} } };
-
 // ---------- 保存先（IndexedDB → localStorage → メモリ） ----------
 let db, store = null, storeKind = '';
 function openDB(){
@@ -305,7 +370,6 @@ async function initStore(){
   try{ localStorage.setItem('travelMap.test','1'); localStorage.removeItem('travelMap.test'); store = makeMemStore(true); storeKind = 'ls'; return; }catch(e){}
   store = makeMemStore(false); storeKind = 'mem';
 }
-
 // ---------- 確認ダイアログ ----------
 function ask(msg, okLabel = 'OK', cancelLabel = 'キャンセル'){
   return new Promise(res => {
@@ -319,22 +383,35 @@ function ask(msg, okLabel = 'OK', cancelLabel = 'キャンセル'){
   });
 }
 const notify = msg => ask(msg, 'OK', null);
-
 // ---------- 状態 ----------
 let maps = [], map = null, visits = [];
-let singleId = null, current = null, editingId = null, pending = [], selTags = new Set(), lastTags = [];
+let singleId = null, current = null, editingId = null, pending = [], selTags = new Set(), draft = null;
 let listMode = pref.get('listMode','table'), sortAsc = pref.get('sortAsc', true), filterTags = new Set();
-
+let dateFrom = '', dateTo = '';
 const tagOf = id => map.tags.find(t => t.id === id);
 const tagsHTML = v => (v.tagIds||[]).map(tagOf).filter(Boolean)
   .sort((a,b) => map.tags.indexOf(a) - map.tags.indexOf(b)).map(t => chip(t.color, t.label)).join('');
-const shown = () => filterTags.size ? visits.filter(v => [...filterTags].every(id => (v.tagIds||[]).includes(id))) : visits;
+const range = () => (dateFrom && dateTo && dateFrom > dateTo) ? [dateTo, dateFrom] : [dateFrom, dateTo];
+const isFiltered = () => filterTags.size > 0 || !!dateFrom || !!dateTo;
+const shown = () => {
+  if (!isFiltered()) return visits;
+  const [f, t] = range();
+  return visits.filter(v =>
+    [...filterTags].every(id => (v.tagIds||[]).includes(id)) &&
+    (!f || (v.date && v.date >= f)) && (!t || (v.date && v.date <= t)));
+};
 const visitsOf = (c, list = visits) => list.filter(v => v.pref === c);
 const heatOf = n => HEAT.find(h => n >= h.min && n <= h.max);
 const cmpDate = (a,b) => (a.date||'').localeCompare(b.date||'') || a.id - b.id;
-const filterNames = () => map.tags.filter(t => filterTags.has(t.id)).map(t => t.label);
-
-// 旧版（種別）→ タグへの変換
+const fmtD = d => d ? d.replace(/-/g,'/') : '';
+function filterDesc(){
+  const parts = [];
+  const [f, t] = range();
+  if (f || t) parts.push(`期間 ${fmtD(f) || '指定なし'}〜${fmtD(t) || '指定なし'}`);
+  const names = map.tags.filter(t => filterTags.has(t.id)).map(t => t.label);
+  if (names.length) parts.push(`タグ「${names.join('」かつ「')}」`);
+  return parts.join('／');
+}
 async function normalize(m, list){
   if (Array.isArray(m.tags)) return;
   const tags = DEFAULT_TAGS();
@@ -359,18 +436,26 @@ async function normalize(m, list){
 }
 // ---------- 描画 ----------
 function buildMap(){
-  PREFS.forEach(([code,name,col,row,w=1,h=1]) => {
+  const pc = (v, t) => (v / t * 100).toFixed(3) + '%';
+  $('map').innerHTML = '';
+  PREFS.forEach(([code,name,x,y,w=1,h=1]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'pref';
-    b.style.gridColumn = `${col+1} / span ${w}`;
-    b.style.gridRow = `${row+1} / span ${h}`;
+    Object.assign(b.style, {left:pc(x,MAP_W), top:pc(y,MAP_H), width:pc(w,MAP_W), height:pc(h,MAP_H)});
     b.dataset.code = code;
-    b.innerHTML = `<span>${esc(name)}</span><span class="cnt"></span>`;
+    b.innerHTML = `<span class="nm">${esc(name)}</span><span class="cnt"></span>`;
     b.addEventListener('click', () => openPref(code));
     $('map').appendChild(b);
   });
   $('legend').innerHTML = `<span><i style="background:var(--lv0)"></i>0回</span>` + HEAT.map(h => `<span><i style="background:${h.color}"></i>${h.label}</span>`).join('');
+  const y = new Date().getFullYear();
+  $('dPresets').innerHTML = [
+    ['今年', `${y}-01-01`, `${y}-12-31`], ['去年', `${y-1}-01-01`, `${y-1}-12-31`],
+    ['過去1年', (() => { const d = new Date(); d.setFullYear(d.getFullYear()-1); return ymd(d); })(), ymd(new Date())],
+    ['過去5年', (() => { const d = new Date(); d.setFullYear(d.getFullYear()-5); return ymd(d); })(), ymd(new Date())]
+  ].map(([l,f,t]) => `<button type="button" data-f="${f}" data-t="${t}">${l}</button>`).join('');
 }
+function ymd(d){ const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0,10); }
 function renderHeader(){
   $('mapSel').innerHTML = maps.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
   $('mapSel').value = String(map.id);
@@ -378,13 +463,11 @@ function renderHeader(){
 }
 function renderFilter(){
   [...filterTags].forEach(id => { if (!tagOf(id)) filterTags.delete(id); });
-  $('tagFilter').innerHTML = map.tags.map(t => {
-    const on = filterTags.has(t.id);
-    return `<button type="button" data-ftag="${esc(t.id)}" aria-pressed="${on}" style="${on ? `background:${esc(t.color)};color:${textOn(t.color)}` : ''}">${on ? '✓ ' : ''}${esc(t.label)}</button>`;
-  }).join('') + (filterTags.size ? `<button type="button" class="clear" data-ftag="">✕ 解除</button>` : '')
+  $('tagFilter').innerHTML = tagGroupsHTML(filterTags, 'ftag') + (filterTags.size ? `<button type="button" class="clear" data-ftag="">✕ 解除</button>` : '')
     || '<span class="msg">タグがありません</span>';
-  const names = filterNames();
-  $('filterInfo').textContent = names.length ? `絞り込み中：「${names.join('」かつ「')}」の記録 ${shown().length}件` : '';
+  $('dFrom').value = dateFrom; $('dTo').value = dateTo;
+  $('dClear').hidden = !dateFrom && !dateTo;
+  $('filterInfo').textContent = isFiltered() ? `絞り込み中：${filterDesc()} の記録 ${shown().length}件` : '';
 }
 function renderAll(){
   const list = shown(); let cnt = 0;
@@ -427,7 +510,7 @@ function renderPref(){
   const dates = list.map(v => v.date).filter(Boolean).sort();
   const tagCnt = {}; list.forEach(v => (v.tagIds||[]).forEach(id => tagCnt[id] = (tagCnt[id]||0) + 1));
   const tc = map.tags.filter(t => tagCnt[t.id]).map(t => `${esc(t.label)} ${tagCnt[t.id]}`).join('／');
-  const fn = filterTags.size ? visitsOf(current, shown()).length : null;
+  const fn = isFiltered() ? visitsOf(current, shown()).length : null;
   $('dSummary').innerHTML = `<span>通算 <b>${list.length}</b> 回</span>` + (fn !== null ? `<span>うち絞り込み条件 <b>${fn}</b> 回</span>` : '') +
     (dates.length ? `<span>初訪問 <b>${esc(dates[0])}</b></span><span>最終 <b>${esc(dates[dates.length-1])}</b></span>` : '') +
     (tc ? `<span style="flex-basis:100%">${tc}</span>` : '');
@@ -437,9 +520,8 @@ function renderPref(){
       (one.length ? one.map(v => cardHTML(v,false)).join('') : '<div class="empty">記録が見つかりません</div>');
     return;
   }
-  const dl = filterTags.size ? visitsOf(current, shown()).sort(cmpDate).reverse() : list;
-  const fnames = filterNames();
-  $('dList').innerHTML = (fnames.length ? `<div class="msg">絞り込み中：「${esc(fnames.join('」かつ「'))}」の記録のみ表示（${dl.length}/${list.length}件）</div>` : '') +
+  const dl = isFiltered() ? visitsOf(current, shown()).sort(cmpDate).reverse() : list;
+  $('dList').innerHTML = (isFiltered() ? `<div class="msg">絞り込み中：${esc(filterDesc())} の記録のみ表示（${dl.length}/${list.length}件）</div>` : '') +
     (dl.length ? dl.map(v => cardHTML(v,false)).join('') : `<div class="empty">${list.length ? '絞り込み条件に合う記録がありません' : 'まだ記録がありません'}</div>`);
 }
 function renderList(){
@@ -476,13 +558,15 @@ function renderPreview(){
     `<div class="thumbwrap"><img src="${p}" alt="選択中の写真${i+1}"><button type="button" data-rm="${i}" aria-label="写真${i+1}を外す">×</button></div>`).join('');
 }
 function renderTagPick(){
-  $('fTags').innerHTML = map.tags.length ? map.tags.map(t => {
-    const on = selTags.has(t.id);
-    return `<button type="button" data-tag="${esc(t.id)}" aria-pressed="${on}" style="${on ? `background:${esc(t.color)};color:${textOn(t.color)}` : ''}">${on ? '✓ ' : ''}${esc(t.label)}</button>`;
-  }).join('') : '<span class="msg">タグがありません（⚙ から追加できます）</span>';
+  $('fTags').innerHTML = map.tags.length ? tagGroupsHTML(selTags, 'tag') : '<span class="msg">タグがありません（⚙ から追加できます）</span>';
 }
-// ---------- ギミック用データ（有名スポット／名物） ----------
-// 名物は「f:グルメ」「o:温泉」「g:名産品」
+function tagGroupsHTML(sel, attr){
+  return groupTags(map.tags).map(([g, ts]) => `<div class="tgroup"><span class="gname">${esc(g)}</span>${ts.map(t => {
+    const on = sel.has(t.id);
+    return `<button type="button" data-${attr}="${esc(t.id)}" aria-pressed="${on}" style="${on ? `background:${esc(t.color)};color:${textOn(t.color)}` : ''}">${on ? '✓ ' : ''}${esc(t.label)}</button>`;
+  }).join('')}</div>`).join('');
+}
+// ---------- 入力欄の例文データ（有名スポット／名物） ----------
 const SPOTS = {
 1:['札幌時計台','小樽運河','函館山','旭山動物園','富良野のラベンダー畑','知床五湖','美瑛の青い池','洞爺湖','摩周湖','五稜郭'],
 2:['奥入瀬渓流','十和田湖','弘前城','八甲田山','三内丸山遺跡','白神山地','ねぶたの家 ワ・ラッセ','酸ヶ湯温泉'],
@@ -502,7 +586,7 @@ const SPOTS = {
 16:['黒部ダム','立山 室堂','雪の大谷','五箇山 合掌造り集落','雨晴海岸','富岩運河環水公園','宇奈月温泉','高岡大仏'],
 17:['兼六園','ひがし茶屋街','金沢21世紀美術館','近江町市場','白米千枚田','千里浜なぎさドライブウェイ','和倉温泉','那谷寺'],
 18:['東尋坊','永平寺','恐竜博物館','一乗谷朝倉氏遺跡','三方五湖','丸岡城','気比の松原','芦原温泉'],
-19:['河口湖','忠霊塔（新倉山浅間公園）','忍野八海','富士急ハイランド','昇仙峡','身延山久遠寺','清里高原','山中湖'],
+19:['河口湖','新倉山浅間公園','忍野八海','富士急ハイランド','昇仙峡','身延山久遠寺','清里高原','山中湖'],
 20:['松本城','善光寺','上高地','地獄谷野猿公苑','軽井沢','白馬','奈良井宿','諏訪大社','高ボッチ高原'],
 21:['白川郷','飛騨高山 古い町並み','下呂温泉','郡上八幡','馬籠宿','新穂高ロープウェイ','岐阜城','モネの池'],
 22:['富士山','三保の松原','熱海','修善寺','河津七滝','久能山東照宮','大井川鐵道','浜名湖','寸又峡 夢の吊橋'],
@@ -527,7 +611,7 @@ const SPOTS = {
 41:['吉野ヶ里遺跡','有田','呼子の朝市','祐徳稲荷神社','虹の松原','唐津城','嬉野温泉','武雄温泉楼門'],
 42:['ハウステンボス','グラバー園','大浦天主堂','稲佐山','軍艦島','九十九島','雲仙地獄','眼鏡橋'],
 43:['熊本城','阿蘇山','黒川温泉','草千里ヶ浜','天草','通潤橋','水前寺成趣園','上色見熊野座神社'],
-44:['別府地獄めぐり','由布院 金鱗湖','湯布院 湯の坪街道','宇佐神宮','九重夢大吊橋','臼杵石仏','耶馬溪','原尻の滝'],
+44:['別府地獄めぐり','由布院 金鱗湖','湯の坪街道','宇佐神宮','九重夢大吊橋','臼杵石仏','耶馬溪','原尻の滝'],
 45:['高千穂峡','天岩戸神社','青島神社','鵜戸神宮','日南海岸','えびの高原','サンメッセ日南','都井岬'],
 46:['桜島','屋久島 縄文杉','指宿 砂むし温泉','仙巌園','霧島神宮','知覧武家屋敷','開聞岳','奄美大島'],
 47:['美ら海水族館','首里城','国際通り','古宇利島','万座毛','石垣島 川平湾','竹富島','斎場御嶽','宮古島 与那覇前浜']
@@ -541,12 +625,12 @@ const MEIBUTSU = {
 6:['f:さくらんぼ','f:米沢牛','f:芋煮','f:玉こんにゃく','f:冷たい肉そば','o:銀山温泉','o:蔵王温泉','f:だし'],
 7:['f:喜多方ラーメン','f:桃','f:ソースカツ丼','f:ままどおる','f:ねぎそば','o:東山温泉','g:赤べこ','f:日本酒'],
 8:['f:納豆','f:あんこう鍋','f:干し芋','f:メロン','f:常陸牛','f:常陸秋そば','o:袋田温泉'],
-9:['f:宇都宮餃子','f:いちご（とちおとめ）','f:湯波','f:佐野ラーメン','o:鬼怒川温泉','o:那須温泉','g:益子焼'],
+9:['f:宇都宮餃子','f:いちご','f:湯波','f:佐野ラーメン','o:鬼怒川温泉','o:那須温泉','g:益子焼'],
 10:['f:焼きまんじゅう','f:水沢うどん','f:下仁田ねぎ','f:ひもかわうどん','o:草津温泉','o:伊香保温泉','g:だるま'],
 11:['f:草加せんべい','f:川越の芋スイーツ','f:わらじかつ丼','f:深谷ねぎ','f:秩父のみそポテト','f:うどん','g:鉄道グッズ'],
 12:['f:落花生','f:なめろう','f:勝浦タンタンメン','f:伊勢海老','f:びわ','f:はかりめ丼','o:養老渓谷温泉'],
 13:['f:もんじゃ焼き','f:江戸前寿司','f:深川めし','f:人形焼','f:天ぷら','g:江戸切子','f:東京ばな奈'],
-14:['f:横浜中華街の小籠包','f:しらす丼','f:サンマーメン','f:家系ラーメン','f:鳩サブレー','o:箱根温泉','f:崎陽軒のシウマイ'],
+14:['f:中華街の小籠包','f:しらす丼','f:サンマーメン','f:家系ラーメン','f:鳩サブレー','o:箱根温泉','f:崎陽軒のシウマイ'],
 15:['f:コシヒカリ','f:へぎそば','f:タレカツ丼','f:日本酒','f:笹団子','f:のどぐろ','o:越後湯沢温泉'],
 16:['f:ます寿司','f:白えび','f:ホタルイカ','f:富山ブラック','f:寒ぶり','o:宇奈月温泉','g:高岡銅器'],
 17:['f:のどぐろ','f:金沢おでん','f:海鮮丼','f:治部煮','f:金箔ソフトクリーム','o:和倉温泉','g:九谷焼'],
@@ -557,21 +641,21 @@ const MEIBUTSU = {
 22:['f:うなぎ','f:静岡おでん','f:桜えび','f:富士宮やきそば','f:お茶','f:さわやかのハンバーグ','o:熱海温泉','o:修善寺温泉'],
 23:['f:ひつまぶし','f:味噌カツ','f:手羽先','f:味噌煮込みうどん','f:台湾ラーメン','f:小倉トースト','f:きしめん'],
 24:['f:伊勢うどん','f:赤福','f:松阪牛','f:伊勢海老','f:てこね寿司','f:牡蠣','o:湯の山温泉'],
-25:['f:近江牛','f:鮒寿司','f:サラダパン','f:赤こんにゃく','f:クラブハリエのバームクーヘン','g:信楽焼','o:おごと温泉'],
+25:['f:近江牛','f:鮒寿司','f:サラダパン','f:赤こんにゃく','f:バームクーヘン','g:信楽焼','o:おごと温泉'],
 26:['f:湯豆腐','f:八ツ橋','f:抹茶スイーツ','f:京漬物','f:にしんそば','f:鯖寿司','f:宇治茶','g:清水焼'],
-27:['f:たこ焼き','f:お好み焼き','f:串カツ','f:豚まん','f:きつねうどん','f:かすうどん','f:551蓬莱'],
+27:['f:たこ焼き','f:お好み焼き','f:串カツ','f:豚まん','f:きつねうどん','f:かすうどん'],
 28:['f:神戸牛','f:明石焼き','f:そばめし','f:出石そば','f:但馬牛','o:有馬温泉','o:城崎温泉','f:いかなごのくぎ煮'],
 29:['f:柿の葉寿司','f:三輪そうめん','f:葛餅','f:奈良漬','f:茶粥','g:鹿のグッズ','o:十津川温泉'],
 30:['f:和歌山ラーメン','f:梅干し','f:みかん','f:クエ','f:めはり寿司','o:白浜温泉','o:川湯温泉'],
-31:['f:松葉ガニ','f:二十世紀梨','f:砂丘らっきょう','f:牛骨ラーメン','f:白バラコーヒー','o:三朝温泉','o:皆生温泉'],
+31:['f:松葉ガニ','f:二十世紀梨','f:砂丘らっきょう','f:牛骨ラーメン','o:三朝温泉','o:皆生温泉'],
 32:['f:出雲そば','f:しじみ汁','f:のどぐろ','f:ぜんざい','f:和菓子と抹茶','o:玉造温泉','g:石見焼'],
 33:['f:きびだんご','f:桃','f:マスカット','f:ばら寿司','f:デミカツ丼','f:ひるぜん焼そば','o:湯郷温泉'],
 34:['f:広島風お好み焼き','f:牡蠣','f:もみじ饅頭','f:あなごめし','f:尾道ラーメン','f:汁なし担々麺','g:熊野筆'],
-35:['f:ふぐ','f:瓦そば','f:外郎','f:岩国寿司','f:獺祭','o:長門湯本温泉','o:湯田温泉'],
+35:['f:ふぐ','f:瓦そば','f:外郎','f:岩国寿司','f:日本酒','o:長門湯本温泉','o:湯田温泉'],
 36:['f:徳島ラーメン','f:すだち','f:鳴門金時','f:祖谷そば','f:半田そうめん','g:藍染め','o:祖谷温泉'],
 37:['f:讃岐うどん','f:骨付鳥','f:オリーブ','f:和三盆','f:しょうゆ豆','o:こんぴら温泉'],
 38:['f:みかん','f:鯛めし','f:じゃこ天','f:坊っちゃん団子','f:一六タルト','o:道後温泉','g:今治タオル'],
-39:['f:カツオのたたき','f:ゆず','f:鍋焼きラーメン','f:芋けんぴ','f:皿鉢料理','f:アイスクリン','o:土佐龍温泉'],
+39:['f:カツオのたたき','f:ゆず','f:鍋焼きラーメン','f:芋けんぴ','f:皿鉢料理','f:アイスクリン'],
 40:['f:博多ラーメン','f:もつ鍋','f:明太子','f:水炊き','f:梅ヶ枝餅','f:屋台のおでん','f:ごまさば'],
 41:['f:佐賀牛','f:呼子のイカ','f:シシリアンライス','f:小城羊羹','o:嬉野温泉','o:武雄温泉','g:有田焼'],
 42:['f:ちゃんぽん','f:皿うどん','f:カステラ','f:トルコライス','f:佐世保バーガー','f:角煮まん','o:雲仙温泉'],
@@ -594,11 +678,48 @@ function renderSuggest(){
   $('fPlace').placeholder = sp.length ? '例：' + sp.join('／') : '';
   $('fMemo').placeholder = me.length ? '例：\n' + me.join('\n') : '';
 }
+// ---------- 月曜始まりのカレンダー ----------
+let dpTarget = null, dpY = 0, dpM = 0;
+function initDatePicker(){
+  const dlg = $('dpDlg');
+  document.querySelectorAll('input.dateinput').forEach(inp => {
+    const open = () => {
+      dpTarget = inp;
+      const base = /^\d{4}-\d{2}-\d{2}$/.test(inp.value) ? new Date(inp.value + 'T00:00') : new Date();
+      dpY = base.getFullYear(); dpM = base.getMonth(); drawDP(); dlg.showModal();
+    };
+    inp.addEventListener('click', open);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown'){ e.preventDefault(); open(); } });
+  });
+  const set = val => { dpTarget.value = val; dpTarget.dispatchEvent(new Event('change', {bubbles:true})); dlg.close(); dpTarget.focus(); };
+  dlg.addEventListener('click', e => {
+    if (e.target === dlg){ dlg.close(); return; }
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.d) set(b.dataset.d);
+    else if (b.dataset.nav){ dpM += +b.dataset.nav; if (dpM < 0){ dpM = 11; dpY--; } if (dpM > 11){ dpM = 0; dpY++; } drawDP(); }
+    else if (b.dataset.act === 'today') set(ymd(new Date()));
+    else if (b.dataset.act === 'clear') set('');
+    else if (b.dataset.act === 'close') dlg.close();
+  });
+  $('dpYear').addEventListener('change', e => { const y = parseInt(e.target.value, 10); if (y >= 1900 && y <= 2100){ dpY = y; drawDP(); } });
+}
+function drawDP(){
+  const first = new Date(dpY, dpM, 1), offset = (first.getDay() + 6) % 7;
+  const days = new Date(dpY, dpM + 1, 0).getDate(), today = ymd(new Date()), cur = dpTarget ? dpTarget.value : '';
+  $('dpYear').value = dpY; $('dpMon').textContent = `${dpM + 1}月`;
+  let h = ['月','火','水','木','金','土','日'].map((w,i) => `<span class="dow${i===5?' sat':i===6?' sun':''}">${w}</span>`).join('');
+  h += '<span></span>'.repeat(offset);
+  for (let d = 1; d <= days; d++){
+    const v = `${dpY}-${String(dpM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`, wd = (offset + d - 1) % 7;
+    h += `<button type="button" data-d="${v}" class="${wd===5?'sat':wd===6?'sun':''}${v===today?' today':''}" aria-pressed="${v===cur}">${d}</button>`;
+  }
+  $('dpGrid').innerHTML = h;
+}
 // ---------- 記録フォーム ----------
-const today = () => { const d = new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const today = () => ymd(new Date());
 function resetForm(){
-  editingId = null; pending = [];
-  selTags = new Set(lastTags.filter(id => tagOf(id)));
+  editingId = null; pending = []; draft = null;
+  selTags = new Set();
   $('fDate').value = today(); $('fPlace').value = ''; $('fMemo').value = '';
   $('formTitle').textContent = '記録を追加'; $('fSubmit').textContent = '保存'; $('fCancel').hidden = true;
   $('fMsg').textContent = ''; renderPreview(); renderTagPick(); renderSuggest();
@@ -630,14 +751,54 @@ function openPref(code, id = null){
   if (!$('dlg').open) $('dlg').showModal();
   if (id !== null) startEdit(id);
 }
-
+// 確認画面
+function showConfirm(){
+  if (!current) return;
+  const tagIds = map.tags.map(t => t.id).filter(id => selTags.has(id));
+  const v = {mapId:map.id, pref:current, date:$('fDate').value, tagIds,
+    place:$('fPlace').value.trim(), memo:$('fMemo').value.trim(), photos:[...pending], updated:Date.now()};
+  if (!v.date){ $('fMsg').textContent = '日付を入力してください'; return; }
+  if (editingId) v.id = editingId;
+  draft = v;
+  const none = '<span class="none">（なし）</span>';
+  const tags = tagsHTML(v);
+  $('cfBody').innerHTML =
+    `<dt>都道府県</dt><dd>${esc(fullName(v.pref))}</dd>` +
+    `<dt>いつ</dt><dd>${esc(fmtD(v.date))}</dd>` +
+    `<dt>タグ</dt><dd>${tags ? `<span class="chips">${tags}</span>` : none}</dd>` +
+    `<dt>どこへ</dt><dd>${v.place ? esc(v.place) : none}</dd>` +
+    `<dt>一言メモ</dt><dd>${v.memo ? esc(v.memo) : none}</dd>` +
+    `<dt>写真</dt><dd>${v.photos.length ? `<div class="thumbs">${v.photos.map((p,i) => `<img src="${p}" alt="写真${i+1}">`).join('')}</div>` : none}</dd>`;
+  const isEdit = !!editingId;
+  $('cfTitle').textContent = isEdit ? '更新内容の確認' : '入力内容の確認';
+  $('cfSave').textContent = isEdit ? '更新' : '保存';
+  $('cfDiscard').textContent = isEdit ? '変更を破棄' : '破棄';
+  $('cfErr').textContent = '';
+  $('cfDlg').showModal();
+}
+const toast = msg => { $('toast').textContent = msg; clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').textContent = '', 4000); };
+async function confirmSave(){
+  if (!draft) return;
+  const isEdit = !!draft.id, name = fullName(draft.pref);
+  try{
+    await store.putVisit(draft);
+    visits = await store.getVisits(map.id);
+    $('cfDlg').close(); $('dlg').close(); draft = null;
+    renderAll();
+    toast(`${name}の記録を${isEdit ? '更新' : '保存'}しました`);
+  }catch(x){ $('cfErr').textContent = '保存に失敗しました：' + (x && x.message || '容量不足の可能性があります'); }
+}
+function confirmDiscard(){
+  draft = null;
+  $('cfDlg').close(); $('dlg').close();
+  toast('入力内容を破棄しました');
+}
 // ---------- マップ・タグ設定 ----------
 async function selectMap(id){
   map = maps.find(m => m.id === id) || maps[0];
   pref.set('mapId', map.id);
   visits = await store.getVisits(map.id);
   await normalize(map, visits);
-  lastTags = [];
   renderHeader(); renderAll();
 }
 let setMode = 'edit', workTags = [];
@@ -657,14 +818,16 @@ function renderTagRows(){
     <div class="trow" data-i="${i}">
       <input type="color" value="${esc(t.color)}" data-k="color" aria-label="${esc(t.label)}の色">
       <input type="text" value="${esc(t.label)}" data-k="label" maxlength="12" placeholder="タグ名" aria-label="タグ名">
+      <input type="text" value="${esc(t.group||'')}" data-k="group" maxlength="10" placeholder="グループ" aria-label="グループ" list="groupList">
       <button type="button" class="btn small" data-op="up" aria-label="上へ" ${i===0?'disabled':''}>▲</button>
       <button type="button" class="btn small danger" data-op="del" aria-label="削除">✕</button>
-      ${usedCount(t.id) ? `<span class="msg" style="grid-column:2 / 5">${usedCount(t.id)}件の記録で使用中</span>` : ''}
+      ${usedCount(t.id) ? `<span class="msg" style="grid-column:2 / 6">${usedCount(t.id)}件の記録で使用中</span>` : ''}
     </div>`).join('') || '<p class="msg">タグがありません</p>';
+  $('groupList').innerHTML = [...new Set(workTags.map(t => (t.group||'').trim()).filter(Boolean))].map(g => `<option value="${esc(g)}">`).join('');
 }
-
 // ---------- イベント ----------
 function bind(){
+  initDatePicker();
   const setTab = isMap => {
     $('tabMap').setAttribute('aria-pressed', isMap); $('tabList').setAttribute('aria-pressed', !isMap);
     $('viewMap').hidden = !isMap; $('viewList').hidden = isMap;
@@ -677,17 +840,23 @@ function bind(){
     if (!id) filterTags.clear(); else filterTags.has(id) ? filterTags.delete(id) : filterTags.add(id);
     renderAll();
   });
+  const onDate = () => { dateFrom = $('dFrom').value || ''; dateTo = $('dTo').value || ''; renderAll(); };
+  $('dFrom').addEventListener('change', onDate);
+  $('dTo').addEventListener('change', onDate);
+  $('dClear').addEventListener('click', () => { dateFrom = dateTo = ''; renderAll(); });
+  $('dPresets').addEventListener('click', e => {
+    const b = e.target.closest('button[data-f]'); if (!b) return;
+    dateFrom = b.dataset.f; dateTo = b.dataset.t; renderAll();
+  });
   $('lvTable').addEventListener('click', () => { listMode = 'table'; pref.set('listMode', listMode); renderList(); });
   $('lvCard').addEventListener('click', () => { listMode = 'card'; pref.set('listMode', listMode); renderList(); });
   $('sortAsc').addEventListener('click', () => { sortAsc = true; pref.set('sortAsc', true); renderList(); });
   $('sortDesc').addEventListener('click', () => { sortAsc = false; pref.set('sortAsc', false); renderList(); });
-
   $('mapSel').addEventListener('change', e => { filterTags.clear(); selectMap(+e.target.value); });
   $('btnNewMap').addEventListener('click', () => openSetting('new'));
   $('btnSetting').addEventListener('click', () => openSetting('edit'));
   $('setClose').addEventListener('click', () => $('setDlg').close());
   $('setForm').addEventListener('submit', e => e.preventDefault());
-
   $('tagRows').addEventListener('input', e => {
     const k = e.target.dataset.k, row = e.target.closest('.trow'); if (!k || !row) return;
     workTags[+row.dataset.i][k] = e.target.value;
@@ -705,7 +874,7 @@ function bind(){
   });
   $('addTag').addEventListener('click', () => {
     const palette = ['#f06292','#4db6ac','#aed581','#ffb74d','#7986cb','#a1887f','#90a4ae'];
-    workTags.push({id:uid(), label:'', color:palette[workTags.length % palette.length]});
+    workTags.push({id:uid(), label:'', group:(workTags[workTags.length-1]||{}).group||'', color:palette[workTags.length % palette.length]});
     renderTagRows();
     const inputs = $('tagRows').querySelectorAll('input[data-k="label"]'); inputs[inputs.length-1].focus();
   });
@@ -718,7 +887,7 @@ function bind(){
   $('setSave').addEventListener('click', async () => {
     const name = $('setName').value.trim();
     if (!name){ $('setErr').textContent = 'マップの名前を入力してください'; return; }
-    const tags = workTags.map(t => ({id:t.id, label:String(t.label).trim(), color:/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#cccccc'}));
+    const tags = workTags.map(t => ({id:t.id, label:String(t.label).trim(), group:String(t.group||'').trim(), color:/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#cccccc'}));
     if (tags.some(t => !t.label)){ $('setErr').textContent = 'タグ名が空欄です'; return; }
     const labels = tags.map(t => t.label);
     if (new Set(labels).size !== labels.length){ $('setErr').textContent = '同じ名前のタグがあります'; return; }
@@ -744,7 +913,6 @@ function bind(){
     if (!maps.length){ await store.putMap({name:'マイマップ', tags:DEFAULT_TAGS(), created:Date.now()}); maps = await store.getMaps(); }
     $('setDlg').close(); filterTags.clear(); await selectMap(maps[0].id);
   });
-
   // 記録ダイアログ
   $('dClose').addEventListener('click', () => $('dlg').close());
   $('dlg').addEventListener('close', () => { current = null; singleId = null; });
@@ -766,22 +934,12 @@ function bind(){
     const i = e.target.dataset.rm; if (i === undefined) return;
     pending.splice(+i, 1); renderPreview();
   });
-  $('fSubmit').addEventListener('click', async () => {
-    if (!current) return;
-    const tagIds = map.tags.map(t => t.id).filter(id => selTags.has(id));
-    const v = {mapId:map.id, pref:current, date:$('fDate').value, tagIds,
-      place:$('fPlace').value.trim(), memo:$('fMemo').value.trim(), photos:pending, updated:Date.now()};
-    if (!v.date){ $('fMsg').textContent = '日付を入力してください'; return; }
-    if (editingId) v.id = editingId;
-    try{
-      await store.putVisit(v); if (!editingId) lastTags = tagIds;
-      visits = await store.getVisits(map.id);
-      const keep = singleId; resetForm(); renderAll();
-      if (keep !== null) startEdit(keep);
-      $('fMsg').textContent = keep !== null ? '更新しました' : '保存しました';
-    }catch(x){ $('fMsg').textContent = '保存に失敗しました：' + (x && x.message || '容量不足の可能性があります'); }
-  });
-
+  // 保存 → 確認画面
+  $('fSubmit').addEventListener('click', showConfirm);
+  $('cfSave').addEventListener('click', confirmSave);
+  $('cfEdit').addEventListener('click', () => { draft = null; $('cfDlg').close(); });
+  $('cfDiscard').addEventListener('click', confirmDiscard);
+  $('cfDlg').addEventListener('cancel', () => { draft = null; });   // Esc は「編集に戻る」扱い
   const listHandler = async e => {
     const img = e.target.closest('img[data-full]');
     if (img){ $('lbImg').src = img.src; $('lightbox').showModal(); return; }
@@ -806,7 +964,6 @@ function bind(){
     if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openPref(+tr.dataset.pref, +tr.dataset.vid); }
   });
   $('lightbox').addEventListener('click', () => $('lightbox').close());
-
   // バックアップ
   $('btnExport').addEventListener('click', async () => {
     const out = [];
@@ -850,15 +1007,14 @@ function bind(){
     }catch(x){ await notify('ファイルを読み込めませんでした'); }
   });
 }
-
 // ---------- 起動 ----------
 (async () => {
   buildMap(); bind();
   try{
     await initStore();
     if (storeKind !== 'idb') $('storageMsg').innerHTML = storeKind === 'ls'
-      ? '⚠ この環境ではIndexedDBが使えないため、簡易保存（localStorage・容量約5MB）で動作しています。写真を多く保存する場合は、ファイルをPCにダウンロードしてEdge/Chromeで直接開いてください。'
-      : '<b style="color:#e5484d">⚠ この環境ではデータを保存できません（閉じると消えます）。</b>OneDrive/SharePoint/Teamsのプレビューで開いている可能性があります。ファイルをダウンロードし、Edge/Chromeで直接開いてください。';
+      ? '⚠ この環境ではIndexedDBが使えないため、簡易保存（localStorage・容量約5MB）で動作しています。'
+      : '<b style="color:#e5484d">⚠ この環境ではデータを保存できません（閉じると消えます）。</b>OneDrive/SharePoint/Teamsのプレビューで開いている可能性があります。Safari・Chrome・Edgeで直接開いてください。';
     maps = await store.getMaps();
     if (!maps.length){ await store.putMap({name:'マイマップ', tags:DEFAULT_TAGS(), created:Date.now()}); maps = await store.getMaps(); }
     await selectMap(pref.get('mapId', maps[0].id));
@@ -868,4 +1024,6 @@ function bind(){
   }
 })();
 })();
-</script></body></html>
+</script>
+</body>
+</html>
