@@ -118,6 +118,18 @@ body.locked #loginView{display:block}
 .err{color:#e5484d;font-size:13px;min-height:1em;white-space:pre-wrap;margin-top:8px}
 .who{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
 .syncbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-top:-2px;margin-bottom:6px}
+.drange{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.drange input{flex:1;min-width:130px}
+.drange input:disabled{opacity:.5;cursor:not-allowed}
+.prefpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.prefchip{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--accent);background:var(--hover);color:var(--text);border-radius:99px;padding:4px 6px 4px 12px;font-size:14px}
+.prefchip button{border:none;background:none;color:var(--sub);font-size:15px;cursor:pointer;padding:0 4px;line-height:1}
+.prefpick select{width:auto;font-size:14px;padding:6px 8px}
+.trip{font-size:12px;color:var(--sub)}
+.pdtabs{display:flex;flex-direction:column;gap:4px}
+.pdtabs .seg{flex-wrap:wrap}
+.pdbox{border-left:3px solid var(--accent);padding-left:10px;display:grid;gap:10px}
+.cfpd{margin:0 0 4px}.cfpd b{font-weight:700;margin-right:4px}
 </style>
 </head>
 <body class="locked">
@@ -217,10 +229,22 @@ body.locked #loginView{display:block}
     <div class="summary" id="dSummary"></div>
     <form class="add" id="form">
       <h3 id="formTitle">記録を追加</h3>
-      <label>いつ<input type="text" readonly inputmode="none" class="dateinput" placeholder="日付を選択" id="fDate"></label>
+      <div><div class="msg" style="margin-bottom:4px">いつ（日帰りの場合は「いつまで」は空欄）</div>
+        <div class="drange">
+          <input type="text" readonly inputmode="none" class="dateinput" placeholder="いつから" id="fDate" aria-label="いつから">
+          <span class="msg">〜</span>
+          <input type="text" readonly inputmode="none" class="dateinput" placeholder="いつまで（空欄可）" id="fDateEnd" aria-label="いつまで">
+        </div>
+      </div>
+      <div><div class="msg" style="margin-bottom:4px">行った都道府県（周遊の場合は追加）</div>
+        <div class="prefpick" id="fPrefs"></div>
+      </div>
       <div><div class="msg" style="margin-bottom:4px">タグ（複数選択可）</div><div class="tagpick" id="fTags" role="group" aria-label="タグ"></div></div>
-      <label>どこへ（地名・スポット）<input type="text" id="fPlace" maxlength="60"></label>
-      <label>一言メモ<textarea id="fMemo" maxlength="200" rows="6"></textarea></label>
+      <div class="pdtabs" id="fPdTabs"></div>
+      <div id="fPdBox" style="display:grid;gap:10px">
+        <label><span id="fPlaceLbl">どこへ（地名・スポット）</span><input type="text" id="fPlace" maxlength="60"></label>
+        <label><span id="fMemoLbl">一言メモ</span><textarea id="fMemo" maxlength="200" rows="6"></textarea></label>
+      </div>
       <label>写真（複数可）<input type="file" id="fPhotos" accept="image/*" multiple></label>
       <div class="thumbs" id="fPreview"></div>
       <div class="actions">
@@ -442,7 +466,7 @@ async function loadFirebase(){
   const app = a.initializeApp(firebaseConfig);
   return {auth: au.getAuth(app), au, fdb: fs.getFirestore(app), fs};
 }
-const PHOTO_LIMIT = 900000;   // Firestoreの1件あたり上限（約1MB）に収める
+const PHOTO_LIMIT = 900000;
 function fitPhoto(data){
   if (typeof data !== 'string' || data.length <= PHOTO_LIMIT) return Promise.resolve(data);
   return new Promise(res => {
@@ -516,7 +540,6 @@ function makeCloudStore({fdb, fs}){
     }
   };
 }
-// この端末（ブラウザ）に残っている旧データ
 async function localVisitCount(){
   try{
     if (!window.indexedDB) return 0;
@@ -546,6 +569,8 @@ async function importMaps(src){
       const nv = {mapId:lastId, pref:v.pref, date:String(v.date||''), place:String(v.place||''), memo:String(v.memo||''),
         photos:Array.isArray(v.photos) ? v.photos.filter(p => typeof p === 'string' && p.startsWith('data:image/')) : [], updated:Date.now()};
       if (Array.isArray(v.tagIds)) nv.tagIds = v.tagIds.map(String); else nv.typeId = String(v.typeId || '');
+      if (typeof v.dateEnd === 'string' && v.dateEnd) nv.dateEnd = v.dateEnd;
+      if (typeof v.tripId === 'string' && v.tripId) nv.tripId = v.tripId;
       await store.putVisit(nv); total++;
     }
     maps = await store.getMaps();
@@ -580,9 +605,20 @@ const shown = () => {
   const [f, t] = range();
   return visits.filter(v =>
     [...filterTags].every(id => (v.tagIds||[]).includes(id)) &&
-    (!f || (v.date && v.date >= f)) && (!t || (v.date && v.date <= t)));
+    (!f || (v.date && (v.dateEnd || v.date) >= f)) && (!t || (v.date && v.date <= t)));
 };
 const visitsOf = (c, list = visits) => list.filter(v => v.pref === c);
+const shortName = c => (PREFS.find(p => p[0] === c) || [0,'?'])[1];
+const dateText = v => {
+  if (!v.date) return '日付なし';
+  if (!v.dateEnd || v.dateEnd === v.date) return v.date;
+  return `${v.date}〜${v.dateEnd.slice(0,4) === v.date.slice(0,4) ? v.dateEnd.slice(5) : v.dateEnd}`;
+};
+const tripMates = v => v && v.tripId ? visits.filter(x => x.tripId === v.tripId) : (v ? [v] : []);
+const tripText = v => {
+  const others = tripMates(v).filter(x => x.pref !== v.pref).map(x => x.pref).sort((a,b) => a - b);
+  return others.length ? `周遊：${[v.pref, ...others].map(shortName).join('・')}` : '';
+};
 const heatOf = n => HEAT.find(h => n >= h.min && n <= h.max);
 const cmpDate = (a,b) => (a.date||'').localeCompare(b.date||'') || a.id - b.id;
 const fmtD = d => d ? d.replace(/-/g,'/') : '';
@@ -673,10 +709,11 @@ function cardHTML(v, withPref){
   const photos = (v.photos||[]).map((s,i) => `<img src="${s}" alt="写真${i+1}" data-full="1" loading="lazy">`).join('');
   return `<div class="item" data-id="${v.id}">
     <div class="top">
-      <span class="date">${esc(v.date || '日付なし')}</span>
+      <span class="date">${esc(dateText(v))}</span>
       ${withPref ? `<b>${esc(fullName(v.pref))}</b>` : ''}
       <span>${esc(v.place)}</span>
       <span class="chips">${tagsHTML(v)}</span>
+      ${tripText(v) ? `<span class="trip">${esc(tripText(v))}</span>` : ''}
     </div>
     ${v.memo ? `<p class="memo">${esc(v.memo)}</p>` : ''}
     ${photos ? `<div class="thumbs">${photos}</div>` : ''}
@@ -739,8 +776,8 @@ function renderList(){
     if (sortKey === 'date' && y !== year){ year = y; rows += `<tr class="year"><td colspan="7">${esc(y)}${/^\d+$/.test(y) ? '年' : ''}</td></tr>`; }
     rows += `<tr data-pref="${v.pref}" data-vid="${v.id}" tabindex="0">
       <td class="num">${no[v.id]}</td>
-      <td style="white-space:nowrap">${esc(v.date)}</td>
-      <td style="white-space:nowrap">${esc(fullName(v.pref))}</td>
+      <td style="white-space:nowrap">${esc(dateText(v))}</td>
+      <td style="white-space:nowrap">${esc(fullName(v.pref))}${tripText(v) ? `<div class="trip">${esc(tripText(v))}</div>` : ''}</td>
       <td class="num">${nth[v.id]}回目</td>
       <td><span class="chips">${tagsHTML(v)}</span></td>
       <td>${esc(v.place)}</td>
@@ -757,11 +794,61 @@ function renderPreview(){
 }
 function renderTagPick(){
   $('fTags').innerHTML = map.tags.length ? tagGroupsHTML(selTags, 'tag') : '<span class="msg">タグがありません（⚙ から追加できます）</span>';
+  const dayTrip = map.tags.some(t => t.label === '日帰り' && selTags.has(t.id));
+  $('fDateEnd').disabled = dayTrip;
+  if (dayTrip) $('fDateEnd').value = '';
+  $('fDateEnd').placeholder = dayTrip ? '日帰りのため入力不要' : 'いつまで（空欄可）';
+}
+let selPrefs = [];
+// いつから〜いつまで から「期間」タグを自動選択
+const STAY_LABELS = ['日帰り','1泊','2泊','3泊','4泊以上'];
+function autoStayTag(){
+  const f = $('fDate').value, t = $('fDateEnd').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !/^\d{4}-\d{2}-\d{2}$/.test(t) || t < f) return;
+  const nights = Math.round((new Date(t + 'T00:00') - new Date(f + 'T00:00')) / 86400000);
+  const label = nights <= 0 ? '日帰り' : nights >= 4 ? '4泊以上' : `${nights}泊`;
+  const stay = map.tags.filter(x => STAY_LABELS.includes(x.label));
+  const target = stay.find(x => x.label === label);
+  if (!target) return;
+  stay.forEach(x => selTags.delete(x.id));
+  selTags.add(target.id);
+  renderTagPick();
+  $('fMsg').textContent = `期間タグ「${label}」を自動で選択しました`;
+}
+let prefData = {}, activePref = null;
+function flushPD(){
+  if (activePref != null && prefData[activePref]){ prefData[activePref].place = $('fPlace').value; prefData[activePref].memo = $('fMemo').value; }
+}
+function loadPD(){
+  const d = prefData[activePref] || {place:'', memo:''};
+  $('fPlace').value = d.place; $('fMemo').value = d.memo; renderSuggest();
+}
+function renderPdTabs(){
+  selPrefs.forEach(c => { if (!prefData[c]) prefData[c] = {place:'', memo:''}; });
+  Object.keys(prefData).forEach(k => { if (!selPrefs.includes(+k)) delete prefData[k]; });
+  if (!selPrefs.includes(activePref)) activePref = selPrefs[0] ?? null;
+  const multi = selPrefs.length > 1;
+  $('fPdTabs').innerHTML = multi ? `<div class="msg">どこへ・一言メモは県ごとに入力できます（県名を押して切替）</div>
+    <div class="seg" role="group" aria-label="入力する県">${selPrefs.map(c => {
+      const d = prefData[c], has = d && (d.place.trim() || d.memo.trim());
+      return `<button type="button" data-pdtab="${c}" aria-pressed="${c === activePref}">${esc(shortName(c))}${has ? ' ●' : ''}</button>`;
+    }).join('')}</div>` : '';
+  $('fPdBox').className = multi ? 'pdbox' : '';
+  const nm = multi && activePref ? `【${shortName(activePref)}】` : '';
+  $('fPlaceLbl').textContent = `${nm}どこへ（地名・スポット）`;
+  $('fMemoLbl').textContent = `${nm}一言メモ`;
+}
+function renderPrefPick(){
+  const chips = selPrefs.map(c => `<span class="prefchip">${esc(fullName(c))}${selPrefs.length > 1 ? `<button type="button" data-rmpref="${c}" aria-label="${esc(fullName(c))}を外す">✕</button>` : ''}</span>`).join('');
+  const opts = PREFS.map(p => p[0]).filter(c => !selPrefs.includes(c)).sort((a,b) => a - b)
+    .map(c => `<option value="${c}">${esc(fullName(c))}</option>`).join('');
+  $('fPrefs').innerHTML = chips + `<select id="fPrefAdd" aria-label="都道府県を追加"><option value="">＋ 県を追加</option>${opts}</select>`;
+  renderPdTabs();
 }
 function tagGroupsHTML(sel, attr){
   return groupTags(map.tags).map(([g, ts]) => `<div class="tgroup"><span class="gname">${esc(g)}</span>${ts.map(t => {
     const on = sel.has(t.id);
-    return `<button type="button" data-${attr}="${esc(t.id)}" aria-pressed="${on}" style="${on ? `background:${esc(t.color)};color:${textOn(t.color)}` : ''}">${on ? '✓ ' : ''}${esc(t.label)}</button>`;
+    return `<button type="button" data-${attr}="${esc(t.id)}" aria-pressed="${on}" style="${on ? `background:${esc(t.color)};color:${textOn(t.color)}` : ''}">${esc(t.label)}</button>`;
   }).join('')}</div>`).join('');
 }
 // ---------- 入力欄の例文データ（有名スポット／名物） ----------
@@ -872,8 +959,8 @@ const MEMO_TPL = {
 const pick = (arr, n) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
 const memoFrom = s => { const k = s[0], x = s.slice(2), t = MEMO_TPL[k] || MEMO_TPL.f; return t[Math.floor(Math.random() * t.length)].replace('{x}', x); };
 function renderSuggest(){
-  if (!current) return;
-  const sp = pick(SPOTS[current] || [], 5), me = pick(MEIBUTSU[current] || [], 5).map(memoFrom);
+  const c = activePref || current; if (!c) return;
+  const sp = pick(SPOTS[c] || [], 5), me = pick(MEIBUTSU[c] || [], 5).map(memoFrom);
   $('fPlace').placeholder = sp.length ? '例：' + sp.join('／') : '';
   $('fMemo').placeholder = me.length ? '例：\n' + me.join('\n') : '';
 }
@@ -884,7 +971,8 @@ function initDatePicker(){
   document.querySelectorAll('input.dateinput').forEach(inp => {
     const open = () => {
       dpTarget = inp;
-      const base = /^\d{4}-\d{2}-\d{2}$/.test(inp.value) ? new Date(inp.value + 'T00:00') : new Date();
+      const val = inp.value || (inp.id === 'fDateEnd' ? $('fDate').value : '');
+      const base = /^\d{4}-\d{2}-\d{2}$/.test(val) ? new Date(val + 'T00:00') : new Date();
       dpY = base.getFullYear(); dpM = base.getMonth(); drawDP(); dlg.showModal();
     };
     inp.addEventListener('click', open);
@@ -919,14 +1007,18 @@ const today = () => ymd(new Date());
 function resetForm(){
   editingId = null; pending = [];
   selTags = new Set();   // 保存後・新規入力時はタグを未選択に戻す
-  $('fDate').value = today(); $('fPlace').value = ''; $('fMemo').value = '';
+  $('fDate').value = today(); $('fDateEnd').value = ''; $('fPlace').value = ''; $('fMemo').value = '';
+  selPrefs = current ? [current] : []; prefData = {}; activePref = current; renderPrefPick();
   $('formTitle').textContent = '記録を追加'; $('fSubmit').textContent = '保存'; $('fCancel').hidden = true;
   $('fMsg').textContent = ''; renderPreview(); renderTagPick(); renderSuggest();
 }
 function startEdit(id){
   const v = visits.find(x => x.id === id); if (!v) return;
   editingId = id; pending = [...(v.photos||[])]; selTags = new Set((v.tagIds||[]).filter(t => tagOf(t)));
-  $('fDate').value = v.date || ''; $('fPlace').value = v.place || ''; $('fMemo').value = v.memo || '';
+  $('fDate').value = v.date || ''; $('fDateEnd').value = v.dateEnd || ''; $('fPlace').value = v.place || ''; $('fMemo').value = v.memo || '';
+  selPrefs = [v.pref, ...tripMates(v).map(x => x.pref).filter(c => c !== v.pref)];
+  prefData = {}; tripMates(v).forEach(x => { prefData[x.pref] = {place:x.place || '', memo:x.memo || ''}; });
+  activePref = v.pref; renderPrefPick();
   $('formTitle').textContent = '記録を編集'; $('fSubmit').textContent = '更新'; $('fCancel').hidden = false;
   renderPreview(); renderTagPick(); $('form').scrollIntoView({behavior:'smooth', block:'start'});
 }
@@ -1084,6 +1176,37 @@ function bind(){
   $('dlg').addEventListener('close', () => { current = null; singleId = null; });
   $('form').addEventListener('submit', e => e.preventDefault());
   $('fCancel').addEventListener('click', resetForm);
+  ['fDate','fDateEnd'].forEach(id => $(id).addEventListener('change', autoStayTag));
+  $('fPrefs').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-rmpref]'); if (!b) return;
+    const c = +b.dataset.rmpref;
+    if (selPrefs.length < 2 || !selPrefs.includes(c)) return;
+    flushPD();
+    const d = prefData[c], has = d && (d.place.trim() || d.memo.trim());
+    const saved = editingId && tripMates(visits.find(x => x.id === editingId)).some(x => x.pref === c);
+    if (has || saved){
+      const msg = `${fullName(c)}を外しますか？` +
+        (has ? `\n${fullName(c)}の「どこへ・一言メモ」の入力内容も消えます。` : '') +
+        (saved ? `\n「更新」を押した時点で、${fullName(c)}の記録は削除されます。` : '');
+      if (!await ask(msg, '外す')) return;
+    }
+    if (selPrefs.length < 2 || !selPrefs.includes(c)) return;
+    const wasActive = activePref === c;
+    selPrefs = selPrefs.filter(x => x !== c);
+    renderPrefPick();
+    if (wasActive) loadPD();
+  });
+  $('fPdTabs').addEventListener('click', e => {
+    const b = e.target.closest('button[data-pdtab]'); if (!b) return;
+    flushPD(); activePref = +b.dataset.pdtab; renderPdTabs(); loadPD();
+  });
+  ['fPlace','fMemo'].forEach(id => $(id).addEventListener('input', () => { if (selPrefs.length > 1){ flushPD(); renderPdTabs(); } }));
+  $('fPrefs').addEventListener('change', e => {
+    if (e.target.id !== 'fPrefAdd') return;
+    const c = +e.target.value;
+    if (c && !selPrefs.includes(c)){ flushPD(); selPrefs.push(c); prefData[c] = {place:'', memo:''}; activePref = c; }
+    renderPrefPick(); loadPD();
+  });
   $('fTags').addEventListener('click', e => {
     const b = e.target.closest('button[data-tag]'); if (!b) return;
     const id = b.dataset.tag; selTags.has(id) ? selTags.delete(id) : selTags.add(id);
@@ -1101,22 +1224,47 @@ function bind(){
     pending.splice(+i, 1); renderPreview();
   });
   let draft = null;
+  async function saveTrip(d){
+    const {prefs, prefData: pd, ...base} = d;
+    const edited = d.id != null ? visits.find(x => x.id === d.id) : null;
+    const old = edited ? tripMates(edited) : [];
+    const tripId = prefs.length > 1 ? ((edited && edited.tripId) || ('trip' + Date.now().toString(36) + Math.random().toString(36).slice(2,6))) : null;
+    for (const p of prefs){
+      const ex = (edited && edited.pref === p) ? edited : old.find(x => x.pref === p);
+      const v = {...base, pref:p, place:(pd[p] || {}).place || '', memo:(pd[p] || {}).memo || ''}; delete v.id; delete v.tripId;
+      if (ex) v.id = ex.id;
+      if (tripId) v.tripId = tripId;
+      await store.putVisit(v);
+    }
+    for (const x of old) if (!prefs.includes(x.pref)) await store.delVisit(x.id);
+  }
   const closeAll = () => { $('cfDlg').close(); draft = null; resetForm(); $('dlg').close(); };
   $('fSubmit').addEventListener('click', () => {
     if (!current) return;
     const tagIds = map.tags.map(t => t.id).filter(id => selTags.has(id));
+    const none = '<span class="none">（なし）</span>';
+    let dEnd = $('fDateEnd').disabled ? '' : $('fDateEnd').value;
     const v = {mapId:map.id, pref:current, date:$('fDate').value, tagIds,
       place:$('fPlace').value.trim(), memo:$('fMemo').value.trim(), photos:[...pending], updated:Date.now()};
-    if (!v.date){ $('fMsg').textContent = '日付を入力してください'; return; }
+    if (!v.date){ $('fMsg').textContent = '「いつから」を入力してください'; return; }
+    if (dEnd && dEnd < v.date){ $('fMsg').textContent = '「いつまで」は「いつから」以降の日付にしてください'; return; }
+    if (dEnd && dEnd !== v.date) v.dateEnd = dEnd;
+    if (!selPrefs.length){ $('fMsg').textContent = '都道府県を選んでください'; return; }
+    flushPD();
+    v.prefs = [...selPrefs];
+    v.prefData = {};
+    v.prefs.forEach(c => { const d = prefData[c] || {place:'', memo:''}; v.prefData[c] = {place:d.place.trim(), memo:d.memo.trim()}; });
+    v.place = v.prefData[v.prefs[0]].place; v.memo = v.prefData[v.prefs[0]].memo;
+    const multi = v.prefs.length > 1;
+    const pdList = k => v.prefs.map(c => `<div class="cfpd"><b>${esc(shortName(c))}</b>${v.prefData[c][k] ? esc(v.prefData[c][k]) : none}</div>`).join('');
     if (editingId) v.id = editingId;
     draft = v;
-    const none = '<span class="none">（なし）</span>';
     $('cfBody').innerHTML =
-      `<dt>都道府県</dt><dd>${esc(fullName(v.pref))}</dd>` +
-      `<dt>いつ</dt><dd>${esc(v.date)}</dd>` +
+      `<dt>都道府県</dt><dd>${esc(v.prefs.map(fullName).join('・'))}${v.prefs.length > 1 ? `<div class="trip">${v.prefs.length}県それぞれに記録されます</div>` : ''}</dd>` +
+      `<dt>いつ</dt><dd>${esc(dateText(v))}</dd>` +
       `<dt>タグ</dt><dd>${tagsHTML(v) || none}</dd>` +
-      `<dt>どこへ</dt><dd>${v.place ? esc(v.place) : none}</dd>` +
-      `<dt>一言メモ</dt><dd>${v.memo ? esc(v.memo) : none}</dd>` +
+      `<dt>どこへ</dt><dd>${multi ? pdList('place') : (v.place ? esc(v.place) : none)}</dd>` +
+      `<dt>一言メモ</dt><dd>${multi ? pdList('memo') : (v.memo ? esc(v.memo) : none)}</dd>` +
       `<dt>写真</dt><dd>${v.photos.length ? `${v.photos.length}枚<div class="thumbs">${v.photos.map(p => `<img src="${p}" alt="">`).join('')}</div>` : none}</dd>`;
     const isEdit = !!editingId;
     $('cfTitle').textContent = isEdit ? '変更内容の確認' : '入力内容の確認';
@@ -1131,7 +1279,7 @@ function bind(){
     if (!draft) return;
     $('cfSave').disabled = true;
     try{
-      await store.putVisit(draft);
+      await saveTrip(draft);
       visits = await store.getVisits(map.id);
       closeAll(); renderAll();
     }catch(x){ $('cfMsg').textContent = '保存に失敗しました：' + (x && x.message || '容量不足の可能性があります'); }
@@ -1148,6 +1296,12 @@ function bind(){
     if (btn.dataset.act === 'edit') startEdit(id);
     else if (btn.dataset.act === 'open' && v) openPref(v.pref, v.id);
     else if (btn.dataset.act === 'del' && await ask('この記録を削除しますか？', '削除')){
+      const mates = tripMates(v).filter(x => x.id !== id);
+      if (mates.length && await ask(`この記録は周遊の記録です（${tripMates(v).map(x => shortName(x.pref)).join('・')}）。\n同じ旅行の他の県の記録もまとめて削除しますか？`, 'まとめて削除', 'この県だけ削除')){
+        for (const x of mates) await store.delVisit(x.id);
+      } else if (mates.length === 1){
+        const m = mates[0]; delete m.tripId; await store.putVisit(m);
+      }
       await store.delVisit(id); visits = await store.getVisits(map.id);
       if (singleId === id) singleId = null;
       if (editingId === id) resetForm();
@@ -1261,7 +1415,6 @@ function bindAuth(){
         const vs = await IDB.getVisits(m.id);
         if (vs.length) src.push({name:m.name, tags:m.tags, types:m.types, visits:vs.map(v => v.tagIds ? v : {...v, typeId:v.typeId || ('t' + (v.type || 3))})});
       }
-      // クラウド側が空のマップ1つだけなら、それを消してから取り込む
       if (maps.length === 1 && !(await store.getVisits(maps[0].id)).length){ await store.deleteMap(maps[0].id); maps = []; }
       const {lastId, total} = await importMaps(src);
       maps = await store.getMaps();
