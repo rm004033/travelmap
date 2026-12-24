@@ -6,6 +6,10 @@
 
 👉 **アプリを開く：https://rm004033.github.io/travelmap/**
 
+【HTMLのバージョン更新方法】
+1.あらかじめデスクトップにダウンロードしたHTMLファイルをindex.htmlに名前を変更しておく
+2.本ページの「add file」を押下
+3.index.htmlをドラッグアンドドロップ
 ---
 
 ## 主な機能
