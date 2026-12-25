@@ -56,7 +56,7 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;verti
 th{position:sticky;top:0;background:var(--bg);font-size:12px;color:var(--sub);white-space:nowrap}
 tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--hover)}
-td.memo{max-width:260px;white-space:pre-wrap;word-break:break-word}
+td.memo{min-width:320px;white-space:pre-wrap;word-break:break-word}
 td.num{text-align:right;white-space:nowrap}
 tr.year td{background:var(--bg);font-weight:700;cursor:default}
 dialog{border:none;border-radius:16px;padding:0;width:min(560px,100% - 16px);max-height:calc(100dvh - 24px);background:var(--card);color:var(--text)}
@@ -130,6 +130,53 @@ body.locked #loginView{display:block}
 .pdtabs .seg{flex-wrap:wrap}
 .pdbox{border-left:3px solid var(--accent);padding-left:10px;display:grid;gap:10px}
 .cfpd{margin:0 0 4px}.cfpd b{font-weight:700;margin-right:4px}
+table{min-width:960px}
+td.dcell{white-space:nowrap;line-height:1.35}
+td.place{min-width:8em}
+td.dcell .dend{color:var(--sub);font-size:12px}
+.tagpick button.all{border-style:dashed}
+.tagpick button.all[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:transparent;border-style:solid}
+.prefchip button.mv{font-size:12px;padding:0 2px}
+.kmbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px}
+.kmrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kmrow input{width:9em}
+.searchrow{display:grid;gap:4px;margin-bottom:10px}
+.searchrow .srow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.searchrow input{flex:1;min-width:180px}
+.newrow{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.newrow select{width:auto;font-weight:700;color:var(--accent)}
+tfoot td{font-weight:700;background:var(--bg)}
+.dash{position:absolute;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);padding:.6cqw .8cqw;overflow:hidden;font-size:clamp(7px,1.45cqw,12px);line-height:1.2}
+.dash .dtitle{font-weight:700;color:var(--sub);font-size:.9em;margin-bottom:.4cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:.6cqw;height:100%}
+.tile{background:var(--bg);border-radius:8px;padding:.4cqw .6cqw;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.tile .lb{color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .vl{font-weight:800;font-size:clamp(12px,2.8cqw,24px);white-space:nowrap;line-height:1.1}
+.tile .vl small{font-size:.5em;font-weight:600;margin-left:2px}
+.tile .sb{color:var(--sub);font-size:.85em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fam{display:grid;gap:.55cqw;height:calc(100% - 1.6em);align-content:space-evenly}
+.famrow{display:grid;grid-template-columns:3.6em 1fr auto;gap:.5cqw;align-items:center}
+.famrow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.famrow .bar{height:clamp(5px,1.1cqw,10px);background:var(--bg);border-radius:99px;overflow:hidden}
+.famrow .bar i{display:block;height:100%;border-radius:99px;width:0;transition:width .6s ease}
+.famrow .n{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.famrow .n small{color:var(--sub);font-weight:400}
+.pie{display:flex;gap:.8cqw;align-items:center;height:calc(100% - 1.6em)}
+.donut{flex:0 0 auto;width:min(48%,11cqw);aspect-ratio:1;border-radius:50%;position:relative;transform:rotate(-90deg) scale(.6);opacity:0;transition:transform .7s ease,opacity .7s ease}
+.donut.on{transform:rotate(0) scale(1);opacity:1}
+.donut::after{content:"";position:absolute;inset:26%;border-radius:50%;background:var(--card)}
+.donut b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;font-size:1.05em;text-align:center;line-height:1.1}
+.plegend{display:grid;gap:.25cqw;min-width:0;flex:1}
+.plegend span{display:flex;gap:4px;align-items:center;white-space:nowrap}
+.plegend i{width:.9em;height:.9em;border-radius:2px;flex:0 0 auto}
+.plegend em{font-style:normal;margin-left:auto;font-weight:700;padding-left:4px}
+.fcond{display:flex;flex-direction:column;gap:.3cqw}
+.dash .msg{font-size:1em}
+.fcond .ct{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+.fcond .ct .chip{font-size:1em;padding:1px 6px}
+.fcond button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:99px;padding:1px 8px;font-size:1em;cursor:pointer;margin-left:6px}
+.dash.active{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
 </style>
 </head>
 <body class="locked">
@@ -157,11 +204,6 @@ body.locked #loginView{display:block}
     <button type="button" class="btn small" id="btnSync">↻ 最新に更新</button>
     <button type="button" class="btn small" id="btnLogout">ログアウト</button>
   </div>
-  <div class="stats">
-    <div class="stat"><b id="sPref">0/47</b><span>訪れた都道府県</span></div>
-    <div class="stat"><b id="sRate">0%</b><span>制覇率</span></div>
-    <div class="stat"><b id="sVisits">0</b><span>記録した回数</span></div>
-  </div>
 </header>
 <main>
   <div class="bar">
@@ -185,8 +227,8 @@ body.locked #loginView{display:block}
         <span class="msg">〜</span>
         <input type="text" readonly inputmode="none" class="dateinput" placeholder="日付を選択" id="dTo" aria-label="終了日">
         <button type="button" class="btn small" id="dClear">期間をクリア</button>
+        <div class="presets" id="dPresets"></div>
       </div>
-      <div class="presets" id="dPresets" style="margin-top:6px"></div>
     </div>
     <div>
       <div class="msg" style="margin-bottom:6px">タグで絞り込み（複数選択すると、すべてのタグが付いた記録だけ表示）</div>
@@ -195,6 +237,16 @@ body.locked #loginView{display:block}
     <div class="msg" id="filterInfo" aria-live="polite"></div>
   </div>
   <section id="viewList" hidden>
+    <div class="newrow">
+      <select id="listNew" aria-label="新規入力する都道府県を選択"></select>
+    </div>
+    <div class="searchrow">
+      <div class="srow">
+        <input type="search" id="listSearch" placeholder="🔍 検索（県名・場所・メモ・タグ・日付）" aria-label="一覧を検索">
+        <span class="msg" id="searchInfo" aria-live="polite"></span>
+      </div>
+      <div class="msg">スペース＝かつ／<b>OR</b>＝または／<b>-</b>（マイナス）または <b>NOT</b>＝除く　例：<code>金沢 OR 福井</code>　<code>正明 -仕事</code>　<code>2026 NOT 日帰り</code></div>
+    </div>
     <div class="bar">
       <div class="seg" role="group" aria-label="一覧の表示形式">
         <button type="button" id="lvTable" aria-pressed="true">表</button>
@@ -247,6 +299,15 @@ body.locked #loginView{display:block}
       </div>
       <label>写真（複数可）<input type="file" id="fPhotos" accept="image/*" multiple></label>
       <div class="thumbs" id="fPreview"></div>
+      <div class="kmbox">
+        <div class="msg"><b>マイレージ</b>（自動計算。車のトリップメーターの値などを手入力することもできます）</div>
+        <div class="msg" id="fRoute"></div>
+        <div class="kmrow">
+          <input type="number" id="fKm" min="0" step="1" inputmode="decimal" aria-label="旅全体の距離（km）"><span>km</span>
+          <button type="button" class="btn small" id="fKmAuto" hidden>自動計算に戻す</button>
+        </div>
+        <div class="msg" id="fKmShare"></div>
+      </div>
       <div class="actions">
         <button type="button" class="btn" id="fCancel" hidden>編集をやめる</button>
         <button type="button" class="btn primary" id="fSubmit">保存</button>
@@ -385,6 +446,34 @@ const textOn = hex => {
   return (0.299*((n>>16)&255) + 0.587*((n>>8)&255) + 0.114*(n&255)) > 150 ? '#1f2328' : '#ffffff';
 };
 const chip = (color, label) => `<span class="chip" style="background:${esc(color)};color:${textOn(color)}">${esc(label)}</span>`;
+// ---------- マイレージ（自宅＝日進市 → 県庁所在地） ----------
+const HOME = {name:'日進市', lat:35.1320, lon:137.0394};
+const CAP = {
+ 1:[43.0642,141.3469],2:[40.8244,140.7400],3:[39.7036,141.1527],4:[38.2689,140.8721],5:[39.7186,140.1024],
+ 6:[38.2404,140.3633],7:[37.7503,140.4676],8:[36.3418,140.4468],9:[36.5657,139.8836],10:[36.3911,139.0608],
+ 11:[35.8570,139.6489],12:[35.6051,140.1233],13:[35.6895,139.6917],14:[35.4478,139.6425],15:[37.9026,139.0236],
+ 16:[36.6953,137.2113],17:[36.5947,136.6256],18:[36.0652,136.2216],19:[35.6642,138.5684],20:[36.6513,138.1810],
+ 21:[35.3912,136.7223],22:[34.9769,138.3831],23:[35.1802,136.9066],24:[34.7303,136.5086],25:[35.0045,135.8686],
+ 26:[35.0214,135.7556],27:[34.6863,135.5200],28:[34.6913,135.1830],29:[34.6853,135.8327],30:[34.2260,135.1675],
+ 31:[35.5039,134.2377],32:[35.4723,133.0505],33:[34.6618,133.9344],34:[34.3966,132.4596],35:[34.1859,131.4714],
+ 36:[34.0658,134.5593],37:[34.3401,134.0434],38:[33.8416,132.7657],39:[33.5597,133.5311],40:[33.6064,130.4181],
+ 41:[33.2494,130.2988],42:[32.7448,129.8737],43:[32.7898,130.7417],44:[33.2382,131.6126],45:[31.9111,131.4239],
+ 46:[31.5602,130.5581],47:[26.2124,127.6809]
+};
+const distKm = (a, b) => {
+  const r = Math.PI / 180, dLat = (b[0]-a[0])*r, dLon = (b[1]-a[1])*r;
+  const h = Math.sin(dLat/2)**2 + Math.cos(a[0]*r) * Math.cos(b[0]*r) * Math.sin(dLon/2)**2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+};
+// 自宅 → 県1 → 県2 → … → 自宅 の一筆書き（km・整数）
+const routeKm = codes => {
+  const pts = codes.map(c => CAP[c]).filter(Boolean); if (!pts.length) return 0;
+  const home = [HOME.lat, HOME.lon], all = [home, ...pts, home];
+  let s = 0; for (let i = 1; i < all.length; i++) s += distKm(all[i-1], all[i]);
+  return Math.round(s);
+};
+const r1 = n => Math.round(n * 10) / 10;
+const fmtKm = n => Number(n || 0).toLocaleString('ja-JP', {maximumFractionDigits:1}) + ' km';
 const uid = () => 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const pref = { get(k,d){ try{ const v = localStorage.getItem('travelMap.'+k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
                set(k,v){ try{ localStorage.setItem('travelMap.'+k, JSON.stringify(v)); }catch(e){} } };
@@ -571,6 +660,8 @@ async function importMaps(src){
       if (Array.isArray(v.tagIds)) nv.tagIds = v.tagIds.map(String); else nv.typeId = String(v.typeId || '');
       if (typeof v.dateEnd === 'string' && v.dateEnd) nv.dateEnd = v.dateEnd;
       if (typeof v.tripId === 'string' && v.tripId) nv.tripId = v.tripId;
+      ['tripOrder','km','tripKm'].forEach(k => { if (typeof v[k] === 'number' && isFinite(v[k])) nv[k] = v[k]; });
+      if (typeof v.kmAuto === 'boolean') nv.kmAuto = v.kmAuto;
       await store.putVisit(nv); total++;
     }
     maps = await store.getMaps();
@@ -594,7 +685,7 @@ const notify = msg => ask(msg, 'OK', null);
 let maps = [], map = null, visits = [];
 let singleId = null, current = null, editingId = null, pending = [], selTags = new Set();
 let listMode = pref.get('listMode','table'), sortAsc = pref.get('sortAsc', true), sortKey = pref.get('sortKey','date'), filterTags = new Set();
-let dateFrom = '', dateTo = '';
+let dateFrom = '', dateTo = '', searchQ = '', kmManual = false;
 const tagOf = id => map.tags.find(t => t.id === id);
 const tagsHTML = v => (v.tagIds||[]).map(tagOf).filter(Boolean)
   .sort((a,b) => map.tags.indexOf(a) - map.tags.indexOf(b)).map(t => chip(t.color, t.label)).join('');
@@ -614,11 +705,40 @@ const dateText = v => {
   if (!v.dateEnd || v.dateEnd === v.date) return v.date;
   return `${v.date}〜${v.dateEnd.slice(0,4) === v.date.slice(0,4) ? v.dateEnd.slice(5) : v.dateEnd}`;
 };
-const tripMates = v => v && v.tripId ? visits.filter(x => x.tripId === v.tripId) : (v ? [v] : []);
+const byOrder = (a,b) => ((a.tripOrder ?? 0) - (b.tripOrder ?? 0)) || (a.id - b.id);
+const tripMates = v => v && v.tripId ? visits.filter(x => x.tripId === v.tripId).sort(byOrder) : (v ? [v] : []);
 const tripText = v => {
-  const others = tripMates(v).filter(x => x.pref !== v.pref).map(x => x.pref).sort((a,b) => a - b);
-  return others.length ? `周遊：${[v.pref, ...others].map(shortName).join('・')}` : '';
+  const g = tripMates(v);
+  return g.length > 1 ? `周遊：${g.map(x => shortName(x.pref)).join('→')}` : '';
 };
+// 記録1件あたりの距離（距離が未保存の記録は自動計算）
+const kmOf = v => {
+  if (typeof v.km === 'number' && isFinite(v.km)) return v.km;
+  const g = tripMates(v); return r1(routeKm(g.map(x => x.pref)) / g.length);
+};
+const sumKm = list => Math.round(list.reduce((s, v) => s + kmOf(v), 0));
+const kmLine = v => {
+  const n = tripMates(v).length, k = kmOf(v);
+  const total = typeof v.tripKm === 'number' ? v.tripKm : r1(k * n);
+  return n > 1 ? `マイレージ ${fmtKm(k)}（旅全体 ${fmtKm(total)} ÷ ${n}県）` : `マイレージ ${fmtKm(k)}`;
+};
+// ---------- 一覧の検索（スペース＝かつ、OR＝または、-／NOT＝除く） ----------
+const norm = s => String(s ?? '').normalize('NFKC').toLowerCase();
+function parseQuery(q){
+  const toks = norm(q).replace(/\|/g, ' or ').split(/\s+/).filter(Boolean);
+  const groups = []; let g = {inc:[], exc:[]}, neg = false;
+  for (const t of toks){
+    if (t === 'or'){ if (g.inc.length || g.exc.length) groups.push(g); g = {inc:[], exc:[]}; neg = false; continue; }
+    if (t === 'not'){ neg = true; continue; }
+    if (t.length > 1 && t[0] === '-'){ g.exc.push(t.slice(1)); neg = false; continue; }
+    (neg ? g.exc : g.inc).push(t); neg = false;
+  }
+  if (g.inc.length || g.exc.length) groups.push(g);
+  return groups;
+}
+const hay = v => norm([v.date, fmtD(v.date), v.dateEnd, fmtD(v.dateEnd), fullName(v.pref), v.place, v.memo,
+  (v.tagIds||[]).map(tagOf).filter(Boolean).map(t => t.label).join(' '), tripText(v)].join('\n'));
+const matchQuery = (v, groups) => { const h = hay(v); return groups.some(g => g.inc.every(w => h.includes(w)) && !g.exc.some(w => h.includes(w))); };
 const heatOf = n => HEAT.find(h => n >= h.min && n <= h.max);
 const cmpDate = (a,b) => (a.date||'').localeCompare(b.date||'') || a.id - b.id;
 const fmtD = d => d ? d.replace(/-/g,'/') : '';
@@ -666,6 +786,12 @@ function buildMap(){
     b.addEventListener('click', () => openPref(code));
     $('map').appendChild(b);
   });
+  const dp = (x,y,w,h) => `left:${pc(x,MAP_W)};top:${pc(y,MAP_H)};width:${pc(w,MAP_W)};height:${pc(h,MAP_H)}`;
+  $('map').insertAdjacentHTML('beforeend',
+    `<div class="dash" style="${dp(0.15,0.15,12.5,2.2)}" aria-live="polite"><div class="tiles" id="dashTiles"></div></div>` +
+    `<div class="dash" style="${dp(0.15,2.55,5.4,4.1)}"><div class="dtitle">👪 家族の達成度（訪れた県）</div><div class="fam" id="dashFam"></div></div>` +
+    `<div class="dash" style="${dp(5.75,2.55,4.0,4.1)}"><div class="dtitle">🛏 旅の長さ（旅行回数）</div><div class="pie" id="dashPie"></div></div>` +
+    `<div class="dash" id="dashCondBox" style="${dp(9.0,10.75,7.85,2.3)}"><div class="dtitle">🔍 絞り込み条件</div><div class="fcond" id="dashCond"></div></div>`);
   $('legend').innerHTML = `<span><i style="background:var(--lv0)"></i>0回</span>` + HEAT.map(h => `<span><i style="background:${h.color}"></i>${h.label}</span>`).join('');
   const y = new Date().getFullYear();
   $('dPresets').innerHTML = [
@@ -699,11 +825,68 @@ function renderAll(){
     b.querySelector('.cnt').textContent = n || '';
     b.setAttribute('aria-label', `${fullName(c)} 通算${n}回`);
   });
-  $('sPref').textContent = cnt + '/47';
-  $('sRate').textContent = Math.round(cnt / 47 * 100) + '%';
-  $('sVisits').textContent = list.length;
+  renderDash(list, cnt);
   renderList();
   if (current) renderPref();
+}
+// ---------- ダッシュボード ----------
+const tripsOf = list => { const m = new Map(); list.forEach(v => { const k = v.tripId || ('v' + v.id); if (!m.has(k)) m.set(k, []); m.get(k).push(v); }); return [...m.values()]; };
+const tripDays = g => { const v = g[0]; if (!v.date) return 0; const e = v.dateEnd && v.dateEnd >= v.date ? v.dateEnd : v.date;
+  return Math.round((new Date(e + 'T00:00') - new Date(v.date + 'T00:00')) / 86400000) + 1; };
+let dashPrev = {};
+function countUp(el, key, to, fmt){
+  const from = dashPrev[key] ?? 0; dashPrev[key] = to;
+  if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches){ el.innerHTML = fmt(to); return; }
+  const t0 = performance.now(), dur = 700;
+  const step = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.innerHTML = fmt(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+let pieKey = '';
+function renderDash(list, cnt){
+  if (!map) return;
+  const trips = tripsOf(list), km = sumKm(list);
+  const days = trips.reduce((s, g) => s + tripDays(g), 0);
+  const plane = map.tags.find(t => t.label === '飛行機');
+  const planeN = plane ? trips.filter(g => g.some(v => (v.tagIds||[]).includes(plane.id))).length : 0;
+  $('dashTiles').innerHTML = `
+    <div class="tile"><span class="lb">🗾 訪れた県</span><span class="vl" id="dvPref"></span><span class="sb">あと${47 - cnt}県</span></div>
+    <div class="tile"><span class="lb">🧳 旅行回数</span><span class="vl" id="dvTrip"></span><span class="sb">訪れた県(累積) ${list.length}県</span></div>
+    <div class="tile"><span class="lb">📅 旅行日数</span><span class="vl" id="dvDays"></span><span class="sb">1回あたり ${trips.length ? (days / trips.length).toFixed(1) : 0}日</span></div>
+    <div class="tile"><span class="lb">🚗 マイレージ</span><span class="vl" id="dvKm"></span><span class="sb">地球 ${(km / 40075).toFixed(2)}周</span></div>
+    <div class="tile"><span class="lb">✈ 飛行機</span><span class="vl" id="dvPlane"></span><span class="sb">${trips.length ? Math.round(planeN / trips.length * 100) : 0}%の旅</span></div>`;
+  const I = n => Math.round(n).toLocaleString('ja-JP');
+  countUp($('dvPref'), 'pref', cnt, n => `${I(n)}<small>/47</small>`);
+  countUp($('dvTrip'), 'trip', trips.length, n => `${I(n)}<small>回</small>`);
+  countUp($('dvDays'), 'days', days, n => `${I(n)}<small>日</small>`);
+  countUp($('dvKm'), 'km', km, n => `${I(n)}<small>km</small>`);
+  countUp($('dvPlane'), 'plane', planeN, n => `${I(n)}<small>回</small>`);
+  const fam = (groupTags(map.tags).find(([g]) => g === 'だれが') || [, []])[1];
+  const rows = fam.map(t => { const vs = list.filter(v => (v.tagIds||[]).includes(t.id)); return {t, n: new Set(vs.map(v => v.pref)).size, trips: tripsOf(vs).length}; });
+  const top = Math.max(0, ...rows.map(r => r.n));
+  $('dashFam').innerHTML = rows.length ? rows.map(r => `<div class="famrow" title="${esc(r.t.label)}：${r.n}県・旅行${r.trips}回">
+      <span class="nm">${esc(r.t.label)}${top && r.n === top ? '👑' : ''}</span>
+      <span class="bar"><i style="background:${esc(r.t.color)}" data-w="${(r.n / 47 * 100).toFixed(1)}%"></i></span>
+      <span class="n">${r.n}<small>県</small></span></div>`).join('') : '<span class="msg">「だれが」のタグがありません</span>';
+  requestAnimationFrame(() => $('dashFam').querySelectorAll('i[data-w]').forEach(i => i.style.width = i.dataset.w));
+  const stay = map.tags.filter(t => STAY_LABELS.includes(t.label)).sort((a,b) => STAY_LABELS.indexOf(a.label) - STAY_LABELS.indexOf(b.label));
+  const seg = stay.map(t => ({label:t.label, color:t.color, n: trips.filter(g => (g[0].tagIds||[]).includes(t.id)).length}));
+  const other = trips.length - seg.reduce((s, x) => s + x.n, 0);
+  if (other > 0) seg.push({label:'未設定', color:'#c8cdd4', n:other});
+  const segs = seg.filter(x => x.n);
+  let acc = 0;
+  const grad = segs.length ? segs.map(x => { const a = acc / trips.length * 360; acc += x.n; return `${x.color} ${a.toFixed(1)}deg ${(acc / trips.length * 360).toFixed(1)}deg`; }).join(',') : 'var(--bg) 0deg 360deg';
+  $('dashPie').innerHTML = `<div class="donut" id="donut" style="background:conic-gradient(${grad})" role="img" aria-label="${esc(segs.map(x => `${x.label}${x.n}回`).join('、') || '記録なし')}"><b>${trips.length}<br>回</b></div>
+    <div class="plegend">${seg.map(x => `<span style="${x.n ? '' : 'opacity:.4'}"><i style="background:${esc(x.color)}"></i>${esc(x.label)}<em>${x.n}</em></span>`).join('')}</div>`;
+  const d = $('donut');
+  if (grad !== pieKey){ pieKey = grad; requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('on'))); } else d.classList.add('on');
+  const [f, t] = range(), ft = map.tags.filter(x => filterTags.has(x.id));
+  $('dashCondBox').classList.toggle('active', isFiltered());
+  $('dashCond').innerHTML = isFiltered()
+    ? ((f || t) ? `<div>📅 ${esc(fmtD(f) || '指定なし')} 〜 ${esc(fmtD(t) || '指定なし')}</div>` : '') +
+      (ft.length ? `<div class="ct">🏷 ${ft.map(x => chip(x.color, x.label)).join('<span class="msg">かつ</span>')}</div>` : '') +
+      `<div class="ct"><span>該当 <b>${list.length}</b>件</span><button type="button" id="dashClear">✕ 解除</button></div>`
+    : '<div class="msg">なし（すべての記録を表示中）</div><div class="msg">地図の下のタグ・期間で絞り込めます</div>';
 }
 function cardHTML(v, withPref){
   const photos = (v.photos||[]).map((s,i) => `<img src="${s}" alt="写真${i+1}" data-full="1" loading="lazy">`).join('');
@@ -717,6 +900,7 @@ function cardHTML(v, withPref){
     </div>
     ${v.memo ? `<p class="memo">${esc(v.memo)}</p>` : ''}
     ${photos ? `<div class="thumbs">${photos}</div>` : ''}
+    <div class="msg" style="margin-top:6px">${esc(kmLine(v))}</div>
     <div class="actions" style="margin-top:8px">
       ${withPref ? `<button type="button" class="btn small" data-act="open">この記録を編集</button>` :
       `<button type="button" class="btn small" data-act="edit">編集</button>
@@ -733,6 +917,7 @@ function renderPref(){
   const fn = isFiltered() ? visitsOf(current, shown()).length : null;
   $('dSummary').innerHTML = `<span>通算 <b>${list.length}</b> 回</span>` + (fn !== null ? `<span>うち絞り込み条件 <b>${fn}</b> 回</span>` : '') +
     (dates.length ? `<span>初訪問 <b>${esc(dates[0])}</b></span><span>最終 <b>${esc(dates[dates.length-1])}</b></span>` : '') +
+    (list.length ? `<span>マイレージ計 <b>${fmtKm(sumKm(list))}</b></span>` : '') +
     (tc ? `<span style="flex-basis:100%">${tc}</span>` : '');
   if (singleId !== null){
     const one = list.filter(v => v.id === singleId);
@@ -761,8 +946,11 @@ function renderList(){
   $('sortAsc').setAttribute('aria-pressed', sortAsc);
   $('sortDesc').setAttribute('aria-pressed', !sortAsc);
   [$('sortAsc').textContent, $('sortDesc').textContent] = SORT_LABEL[sortKey];
-  const list = shown();
-  if (!list.length){ $('allList').innerHTML = `<div class="empty">${visits.length ? '該当する記録がありません' : 'まだ記録がありません。地図の都道府県をタップして追加しましょう。'}</div>`; return; }
+  let list = shown();
+  const groups = parseQuery(searchQ);
+  if (groups.length) list = list.filter(v => matchQuery(v, groups));
+  $('searchInfo').textContent = groups.length ? `${list.length}件ヒット（${fmtKm(sumKm(list))}）` : '';
+  if (!list.length){ $('allList').innerHTML = `<div class="empty">${groups.length ? '検索に一致する記録がありません' : visits.length ? '該当する記録がありません' : 'まだ記録がありません。上の「＋ 新規入力」か、地図の都道府県から追加しましょう。'}</div>`; return; }
   const nth = {}, counter = {};
   [...visits].sort(cmpDate).forEach(v => { counter[v.pref] = (counter[v.pref]||0) + 1; nth[v.id] = counter[v.pref]; });
   const no = {}; [...list].sort(cmpDate).forEach((v,i) => { no[v.id] = i + 1; });
@@ -773,20 +961,22 @@ function renderList(){
   let year = null, rows = '';
   all.forEach((v,i) => {
     const y = (v.date || '').slice(0,4) || '日付なし';
-    if (sortKey === 'date' && y !== year){ year = y; rows += `<tr class="year"><td colspan="7">${esc(y)}${/^\d+$/.test(y) ? '年' : ''}</td></tr>`; }
+    if (sortKey === 'date' && y !== year){ year = y; rows += `<tr class="year"><td colspan="8">${esc(y)}${/^\d+$/.test(y) ? '年' : ''}</td></tr>`; }
     rows += `<tr data-pref="${v.pref}" data-vid="${v.id}" tabindex="0">
       <td class="num">${no[v.id]}</td>
-      <td style="white-space:nowrap">${esc(dateText(v))}</td>
+      <td class="dcell"><div>${esc(v.date || '日付なし')}</div><div class="dend">${v.dateEnd && v.dateEnd !== v.date ? '〜' + esc(v.dateEnd) : '&nbsp;'}</div></td>
       <td style="white-space:nowrap">${esc(fullName(v.pref))}${tripText(v) ? `<div class="trip">${esc(tripText(v))}</div>` : ''}</td>
       <td class="num">${nth[v.id]}回目</td>
       <td><span class="chips">${tagsHTML(v)}</span></td>
-      <td>${esc(v.place)}</td>
+      <td class="place">${esc(v.place)}</td>
       <td class="memo">${esc(v.memo)}${(v.photos||[]).length ? ` <span class="msg">📷${v.photos.length}</span>` : ''}</td>
+      <td class="num">${fmtKm(kmOf(v))}</td>
     </tr>`;
   });
   $('allList').innerHTML = `<div class="tblwrap"><table>
-    <thead><tr><th>No.</th>${th('date','日付')}${th('pref','都道府県')}${th('nth','通算')}<th>タグ</th><th>どこへ</th><th>一言メモ</th></tr></thead>
-    <tbody>${rows}</tbody></table></div>`;
+    <thead><tr><th>No.</th>${th('date','日付')}${th('pref','都道府県')}${th('nth','通算')}<th>タグ</th><th>どこへ</th><th>一言メモ</th><th>マイレージ</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="7" style="text-align:right">合計（${all.length}件）</td><td class="num">${fmtKm(sumKm(all))}</td></tr></tfoot></table></div>`;
 }
 function renderPreview(){
   $('fPreview').innerHTML = pending.map((p,i) =>
@@ -815,6 +1005,24 @@ function autoStayTag(){
   renderTagPick();
   $('fMsg').textContent = `期間タグ「${label}」を自動で選択しました`;
 }
+// 「期間」タグ（1泊・2泊・3泊・4泊以上）から「いつまで」を自動入力
+const STAY_NIGHTS = {'1泊':1, '2泊':2, '3泊':3, '4泊以上':4};
+const addDays = (d, n) => { const x = new Date(d + 'T00:00'); x.setDate(x.getDate() + n); return ymd(x); };
+function stayNightsSel(){
+  const t = map.tags.find(x => STAY_NIGHTS[x.label] && selTags.has(x.id));
+  return t ? STAY_NIGHTS[t.label] : 0;
+}
+function fillEndFromStay(){
+  const n = stayNightsSel(), f = $('fDate').value;
+  if (!n || !/^\d{4}-\d{2}-\d{2}$/.test(f)) return false;
+  const cur = $('fDateEnd').value;
+  const curN = /^\d{4}-\d{2}-\d{2}$/.test(cur) && cur >= f ? Math.round((new Date(cur + 'T00:00') - new Date(f + 'T00:00')) / 86400000) : -1;
+  if (n === 4 && curN >= 4) return false;
+  if (curN === n) return false;
+  $('fDateEnd').value = addDays(f, n);
+  $('fMsg').textContent = `「いつまで」を ${fmtD($('fDateEnd').value)} にしました` + (n === 4 ? '（5泊以上の場合は変更してください）' : '');
+  return true;
+}
 let prefData = {}, activePref = null;
 function flushPD(){
   if (activePref != null && prefData[activePref]){ prefData[activePref].place = $('fPlace').value; prefData[activePref].memo = $('fMemo').value; }
@@ -839,17 +1047,34 @@ function renderPdTabs(){
   $('fMemoLbl').textContent = `${nm}一言メモ`;
 }
 function renderPrefPick(){
-  const chips = selPrefs.map(c => `<span class="prefchip">${esc(fullName(c))}${selPrefs.length > 1 ? `<button type="button" data-rmpref="${c}" aria-label="${esc(fullName(c))}を外す">✕</button>` : ''}</span>`).join('');
+  const chips = selPrefs.map((c, i) => `<span class="prefchip">${i > 0 ? `<button type="button" class="mv" data-pmv="${c}" aria-label="${esc(fullName(c))}を前へ">◀</button>` : ''}${esc(fullName(c))}${selPrefs.length > 1 ? `<button type="button" data-rmpref="${c}" aria-label="${esc(fullName(c))}を外す">✕</button>` : ''}</span>`).join('');
   const opts = PREFS.map(p => p[0]).filter(c => !selPrefs.includes(c)).sort((a,b) => a - b)
     .map(c => `<option value="${c}">${esc(fullName(c))}</option>`).join('');
   $('fPrefs').innerHTML = chips + `<select id="fPrefAdd" aria-label="都道府県を追加"><option value="">＋ 県を追加</option>${opts}</select>`;
-  renderPdTabs();
+  renderPdTabs(); renderKm();
+}
+function renderKm(){
+  const auto = routeKm(selPrefs), n = selPrefs.length;
+  if (!kmManual) $('fKm').value = auto;
+  const total = Number($('fKm').value) || 0;
+  $('fRoute').textContent = n ? `ルート：自宅（${HOME.name}）→ ${selPrefs.map(shortName).join(' → ')} → 自宅（県名の◀で順番を変更）` : '';
+  $('fKmAuto').hidden = !kmManual;
+  $('fKmShare').innerHTML = (kmManual ? `手入力中（自動計算：${fmtKm(auto)}）<br>` : '') +
+    (n > 1 ? `${n}県にまたがるため、各県の記録には <b>${fmtKm(r1(total / n))}</b>（${fmtKm(total)} ÷ ${n}）を入れます`
+           : `この記録に <b>${fmtKm(total)}</b> を入れます`);
 }
 function tagGroupsHTML(sel, attr){
-  return groupTags(map.tags).map(([g, ts]) => `<div class="tgroup"><span class="gname">${esc(g)}</span>${ts.map(t => {
+  return groupTags(map.tags).map(([g, ts]) => `<div class="tgroup"><span class="gname">${esc(g)}</span>${
+    g === 'だれが' && ts.length > 1 ? `<button type="button" class="all" data-${attr}all="${esc(g)}" aria-pressed="${ts.every(t => sel.has(t.id))}">家族全員</button>` : ''}${ts.map(t => {
     const on = sel.has(t.id);
     return `<button type="button" data-${attr}="${esc(t.id)}" aria-pressed="${on}" style="${on ? `background:${esc(t.color)};color:${textOn(t.color)}` : ''}">${esc(t.label)}</button>`;
   }).join('')}</div>`).join('');
+}
+// グループ内のタグをまとめて選択／解除
+function toggleGroup(set, g){
+  const ids = map.tags.filter(t => ((t.group || '').trim() || 'その他') === g).map(t => t.id);
+  const all = ids.length && ids.every(id => set.has(id));
+  ids.forEach(id => all ? set.delete(id) : set.add(id));
 }
 // ---------- 入力欄の例文データ（有名スポット／名物） ----------
 // 名物は「f:グルメ」「o:温泉」「g:名産品」
@@ -1008,7 +1233,7 @@ function resetForm(){
   editingId = null; pending = [];
   selTags = new Set();   // 保存後・新規入力時はタグを未選択に戻す
   $('fDate').value = today(); $('fDateEnd').value = ''; $('fPlace').value = ''; $('fMemo').value = '';
-  selPrefs = current ? [current] : []; prefData = {}; activePref = current; renderPrefPick();
+  kmManual = false; selPrefs = current ? [current] : []; prefData = {}; activePref = current; renderPrefPick();
   $('formTitle').textContent = '記録を追加'; $('fSubmit').textContent = '保存'; $('fCancel').hidden = true;
   $('fMsg').textContent = ''; renderPreview(); renderTagPick(); renderSuggest();
 }
@@ -1016,8 +1241,11 @@ function startEdit(id){
   const v = visits.find(x => x.id === id); if (!v) return;
   editingId = id; pending = [...(v.photos||[])]; selTags = new Set((v.tagIds||[]).filter(t => tagOf(t)));
   $('fDate').value = v.date || ''; $('fDateEnd').value = v.dateEnd || ''; $('fPlace').value = v.place || ''; $('fMemo').value = v.memo || '';
-  selPrefs = [v.pref, ...tripMates(v).map(x => x.pref).filter(c => c !== v.pref)];
-  prefData = {}; tripMates(v).forEach(x => { prefData[x.pref] = {place:x.place || '', memo:x.memo || ''}; });
+  const mates = tripMates(v);
+  selPrefs = mates.map(x => x.pref);
+  prefData = {}; mates.forEach(x => { prefData[x.pref] = {place:x.place || '', memo:x.memo || ''}; });
+  kmManual = v.kmAuto === false;
+  if (kmManual) $('fKm').value = typeof v.tripKm === 'number' ? v.tripKm : r1(kmOf(v) * mates.length);
   activePref = v.pref; renderPrefPick();
   $('formTitle').textContent = '記録を編集'; $('fSubmit').textContent = '更新'; $('fCancel').hidden = false;
   renderPreview(); renderTagPick(); $('form').scrollIntoView({behavior:'smooth', block:'start'});
@@ -1083,7 +1311,13 @@ function bind(){
   };
   $('tabMap').addEventListener('click', () => setTab(true));
   $('tabList').addEventListener('click', () => setTab(false));
+  $('listSearch').addEventListener('input', e => { searchQ = e.target.value; renderList(); });
+  $('listNew').innerHTML = '<option value="">＋ 新規入力（都道府県を選ぶ）</option>' +
+    PREFS.map(p => p[0]).sort((a,b) => a - b).map(c => `<option value="${c}">${esc(fullName(c))}</option>`).join('');
+  $('listNew').addEventListener('change', e => { const c = +e.target.value; e.target.value = ''; if (c) openPref(c); });
   $('tagFilter').addEventListener('click', e => {
+    const ga = e.target.closest('button[data-ftagall]');
+    if (ga){ toggleGroup(filterTags, ga.dataset.ftagall); renderAll(); return; }
     const b = e.target.closest('button[data-ftag]'); if (!b) return;
     const id = b.dataset.ftag;
     if (!id) filterTags.clear(); else filterTags.has(id) ? filterTags.delete(id) : filterTags.add(id);
@@ -1093,6 +1327,7 @@ function bind(){
   $('dFrom').addEventListener('change', onDate);
   $('dTo').addEventListener('change', onDate);
   $('dClear').addEventListener('click', () => { dateFrom = dateTo = ''; renderAll(); });
+  $('map').addEventListener('click', e => { if (e.target.closest('#dashClear')){ dateFrom = dateTo = ''; filterTags.clear(); renderAll(); } });
   $('dPresets').addEventListener('click', e => {
     const b = e.target.closest('button[data-f]'); if (!b) return;
     dateFrom = b.dataset.f; dateTo = b.dataset.t; renderAll();
@@ -1176,8 +1411,15 @@ function bind(){
   $('dlg').addEventListener('close', () => { current = null; singleId = null; });
   $('form').addEventListener('submit', e => e.preventDefault());
   $('fCancel').addEventListener('click', resetForm);
-  ['fDate','fDateEnd'].forEach(id => $(id).addEventListener('change', autoStayTag));
+  $('fDate').addEventListener('change', () => { if (!fillEndFromStay()) autoStayTag(); });
+  $('fDateEnd').addEventListener('change', autoStayTag);
   $('fPrefs').addEventListener('click', async e => {
+    const mv = e.target.closest('button[data-pmv]');
+    if (mv){
+      const c = +mv.dataset.pmv, i = selPrefs.indexOf(c);
+      if (i > 0){ flushPD(); [selPrefs[i-1], selPrefs[i]] = [selPrefs[i], selPrefs[i-1]]; renderPrefPick(); }
+      return;
+    }
     const b = e.target.closest('button[data-rmpref]'); if (!b) return;
     const c = +b.dataset.rmpref;
     if (selPrefs.length < 2 || !selPrefs.includes(c)) return;
@@ -1207,10 +1449,17 @@ function bind(){
     if (c && !selPrefs.includes(c)){ flushPD(); selPrefs.push(c); prefData[c] = {place:'', memo:''}; activePref = c; }
     renderPrefPick(); loadPD();
   });
+  $('fKm').addEventListener('input', () => { kmManual = true; renderKm(); });
+  $('fKmAuto').addEventListener('click', () => { kmManual = false; renderKm(); });
   $('fTags').addEventListener('click', e => {
+    const ga = e.target.closest('button[data-tagall]');
+    if (ga){ toggleGroup(selTags, ga.dataset.tagall); renderTagPick(); return; }
     const b = e.target.closest('button[data-tag]'); if (!b) return;
-    const id = b.dataset.tag; selTags.has(id) ? selTags.delete(id) : selTags.add(id);
+    const id = b.dataset.tag, t = tagOf(id), on = !selTags.has(id);
+    if (on && t && STAY_LABELS.includes(t.label)) map.tags.filter(x => STAY_LABELS.includes(x.label)).forEach(x => selTags.delete(x.id));
+    on ? selTags.add(id) : selTags.delete(id);
     renderTagPick();
+    if (on && t && STAY_NIGHTS[t.label]) fillEndFromStay();
   });
   $('fPhotos').addEventListener('change', async e => {
     const files = [...e.target.files];
@@ -1229,14 +1478,26 @@ function bind(){
     const edited = d.id != null ? visits.find(x => x.id === d.id) : null;
     const old = edited ? tripMates(edited) : [];
     const tripId = prefs.length > 1 ? ((edited && edited.tripId) || ('trip' + Date.now().toString(36) + Math.random().toString(36).slice(2,6))) : null;
-    for (const p of prefs){
+    for (const [i, p] of prefs.entries()){
       const ex = (edited && edited.pref === p) ? edited : old.find(x => x.pref === p);
-      const v = {...base, pref:p, place:(pd[p] || {}).place || '', memo:(pd[p] || {}).memo || ''}; delete v.id; delete v.tripId;
+      const v = {...base, pref:p, place:(pd[p] || {}).place || '', memo:(pd[p] || {}).memo || '',
+        tripOrder:i, km:r1(base.tripKm / prefs.length)}; delete v.id; delete v.tripId;
       if (ex) v.id = ex.id;
       if (tripId) v.tripId = tripId;
       await store.putVisit(v);
     }
     for (const x of old) if (!prefs.includes(x.pref)) await store.delVisit(x.id);
+  }
+  // 周遊の一部を削除したあと、残りの県で距離を計算し直す
+  async function refreshKm(ids){
+    const g = visits.filter(x => ids.includes(x.id)).sort(byOrder); if (!g.length) return;
+    const auto = routeKm(g.map(x => x.pref));
+    for (const [i, x] of g.entries()){
+      x.tripOrder = i;
+      if (x.kmAuto !== false || typeof x.tripKm !== 'number') x.tripKm = auto;
+      x.km = r1(x.tripKm / g.length); await store.putVisit(x);
+    }
+    visits = await store.getVisits(map.id);
   }
   const closeAll = () => { $('cfDlg').close(); draft = null; resetForm(); $('dlg').close(); };
   $('fSubmit').addEventListener('click', () => {
@@ -1250,6 +1511,9 @@ function bind(){
     if (dEnd && dEnd < v.date){ $('fMsg').textContent = '「いつまで」は「いつから」以降の日付にしてください'; return; }
     if (dEnd && dEnd !== v.date) v.dateEnd = dEnd;
     if (!selPrefs.length){ $('fMsg').textContent = '都道府県を選んでください'; return; }
+    const kmIn = $('fKm').value, kmNum = Number(kmIn);
+    if (kmIn === '' || !isFinite(kmNum) || kmNum < 0 || kmNum > 100000){ $('fMsg').textContent = 'マイレージは0以上の数値で入力してください'; return; }
+    v.tripKm = r1(kmNum); v.kmAuto = !kmManual; v.km = r1(v.tripKm / selPrefs.length);
     flushPD();
     v.prefs = [...selPrefs];
     v.prefData = {};
@@ -1263,6 +1527,7 @@ function bind(){
       `<dt>都道府県</dt><dd>${esc(v.prefs.map(fullName).join('・'))}${v.prefs.length > 1 ? `<div class="trip">${v.prefs.length}県それぞれに記録されます</div>` : ''}</dd>` +
       `<dt>いつ</dt><dd>${esc(dateText(v))}</dd>` +
       `<dt>タグ</dt><dd>${tagsHTML(v) || none}</dd>` +
+      `<dt>マイレージ</dt><dd>${fmtKm(v.tripKm)}${kmManual ? '（手入力）' : '（自動計算）'}${v.prefs.length > 1 ? `<div class="trip">自宅→${v.prefs.map(shortName).join('→')}→自宅／各県の記録に ${fmtKm(v.km)}（÷${v.prefs.length}）</div>` : ''}</dd>` +
       `<dt>どこへ</dt><dd>${multi ? pdList('place') : (v.place ? esc(v.place) : none)}</dd>` +
       `<dt>一言メモ</dt><dd>${multi ? pdList('memo') : (v.memo ? esc(v.memo) : none)}</dd>` +
       `<dt>写真</dt><dd>${v.photos.length ? `${v.photos.length}枚<div class="thumbs">${v.photos.map(p => `<img src="${p}" alt="">`).join('')}</div>` : none}</dd>`;
@@ -1303,6 +1568,7 @@ function bind(){
         const m = mates[0]; delete m.tripId; await store.putVisit(m);
       }
       await store.delVisit(id); visits = await store.getVisits(map.id);
+      await refreshKm(mates.map(x => x.id));
       if (singleId === id) singleId = null;
       if (editingId === id) resetForm();
       renderAll();
