@@ -211,8 +211,9 @@ tfoot td{font-weight:700;background:var(--bg)}
 .calday small{font-size:10px;margin-left:3px}
 .calweek .calday.sat{color:#2563eb}.calweek .calday.sun,.calweek .calday.hol{color:#e5484d}
 .calitems button.who{max-width:none;white-space:normal;font-size:14px;color:var(--text);border-left:6px solid var(--who)}
-.callegend{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12px;margin-bottom:8px}
+.callegend{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12px;margin-bottom:8px}
 .callegend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;background:var(--who)}
+#viewCal + .filterbox{margin-top:14px}
 </style>
 </head>
 <body class="locked">
@@ -1462,6 +1463,7 @@ function holidaysOf(y){
 const WHO_COLOR = {'正明':'#2563eb','真里':'#dc2626','綾太':'#15803d','あやの':'#db2777'};
 const MANY_COLOR = '#c2620a';
 const MOVE_ICON = {'マイカー':'🚗','新幹線':'🚅','飛行機':'✈️','電車':'🚃','レンタカー':'🚙'};
+const PURPOSE_ICON = {'仕事':'💼','登山':'⛰️'};
 let newDate = '';
 function renderCalendar(){
   if (!map) return;
@@ -1476,7 +1478,7 @@ function renderCalendar(){
   });
   const title = t => { const a = [t.v.place, t.v.memo].filter(Boolean).sort((x,y) => x.length - y.length)[0] || ''; return `${t.prefs.join('・')} ${a}`; };
   const color = t => { const w = Object.keys(WHO_COLOR).filter(n => t.tags.has(n)); return w.length > 1 ? MANY_COLOR : w.length ? WHO_COLOR[w[0]] : '#6b7280'; };
-  const icons = t => Object.keys(MOVE_ICON).filter(n => t.tags.has(n)).map(n => MOVE_ICON[n]).join('');
+  const icons = t => [MOVE_ICON, PURPOSE_ICON].map(m => Object.keys(m).filter(n => t.tags.has(n)).map(n => m[n]).join('')).join('');
   const btn = (t, cls, style, text) => `<button type="button" class="${cls}" style="--who:${color(t)};${style}" data-pref="${t.v.pref}" data-vid="${t.v.id}" title="${esc(dateText(t.v) + ' ' + title(t))}"><b>${esc(text)}</b> <i>${icons(t)}</i></button>`;
   const first = new Date(calY, calM, 1), offset = (first.getDay() + 6) % 7, last = new Date(calY, calM + 1, 0);
   const weeks = Math.ceil((offset + last.getDate()) / 7), now = ymd(new Date());
@@ -1494,7 +1496,7 @@ function renderCalendar(){
     h += '</div>';
   }
   const ms = ymd(first), me = ymd(last), list = [...trips.values()].filter(t => t.s <= me && t.e >= ms);
-  h = '<div class="callegend">' + [...Object.entries(WHO_COLOR), ['2人以上', MANY_COLOR]].map(([n,c]) => `<span style="--who:${c}">${n}</span>`).join('') + '</div>' + h;
+  h += '<div class="callegend">' + [...Object.entries(WHO_COLOR), ['2人以上', MANY_COLOR]].map(([n,c]) => `<span style="--who:${c}">${n}</span>`).join('') + '</div>';
   h += '<div class="calitems">' + (list.length ? list.map(t => btn(t, 'who', '', `${dateText(t.v)}　${title(t)}`)).join('') : '<div class="msg">この月の旅行はありません</div>') + '</div>';
   $('calBody').innerHTML = h;
 }
@@ -1503,6 +1505,9 @@ function bind(){
   initDatePicker();
   const setTab = name => {
     ['Map','List','Cal'].forEach(n => { $('tab' + n).setAttribute('aria-pressed', n === name); $('view' + n).hidden = n !== name; });
+    // カレンダーでは絞り込み欄を下に、地図・一覧ではカレンダーより前に置く
+    const box = document.querySelector('.filterbox');
+    name === 'Cal' ? $('viewCal').after(box) : $('viewCal').before(box);
   };
   ['Map','List','Cal'].forEach(n => $('tab' + n).addEventListener('click', () => setTab(n)));
   $('viewCal').addEventListener('click', e => {
