@@ -946,7 +946,7 @@ function renderDash(list, cnt){
     <div class="tile"><span class="lb">🗾 訪れた県</span><span class="vl" id="dvPref"></span><span class="sb">あと${47 - cnt}県</span></div>
     <div class="tile"><span class="lb">🧳 旅行回数</span><span class="vl" id="dvTrip"></span><span class="sb">訪れた県(累積) ${list.length}県</span></div>
     <div class="tile"><span class="lb">📅 旅行日数</span><span class="vl" id="dvDays"></span><span class="sb">1回あたり ${trips.length ? (days / trips.length).toFixed(1) : 0}日</span></div>
-    <div class="tile"><span class="lb">🚗 マイレージ</span><span class="vl" id="dvKm"></span><span class="sb">地球 ${(km / 40075).toFixed(2)}周</span></div>
+    <div class="tile"><span class="lb">マイレージ</span><span class="vl" id="dvKm"></span><span class="sb">地球 ${(km / 40075).toFixed(2)}周</span></div>
     <div class="tile"><span class="lb">✈ 飛行機</span><span class="vl" id="dvPlane"></span><span class="sb">${trips.length ? Math.round(planeN / trips.length * 100) : 0}%の旅</span></div>`;
   const I = n => Math.round(n).toLocaleString('ja-JP');
   countUp($('dvPref'), 'pref', cnt, n => `${I(n)}<small>/47</small>`);
