@@ -219,6 +219,9 @@ td.pcell .trip{line-height:1.35}
 td.pcell .tripcol{display:flex;gap:.5em;align-items:flex-start;width:max-content}
 td.pcell .tripcol span:last-child{text-align:right}
 .calev i:empty{display:none}
+.updlg label{display:grid;gap:2px;font-size:12px;margin-bottom:8px}
+.updlg input{font-size:15px;padding:6px;width:100%;box-sizing:border-box}
+.updlg .msg{margin:6px 0}
 </style>
 </head>
 <body class="locked">
@@ -240,6 +243,7 @@ td.pcell .tripcol span:last-child{text-align:right}
     <select id="mapSel" aria-label="記録マップを選択"></select>
     <button type="button" class="btn small" id="btnNewMap">＋ 新規マップ</button>
     <button type="button" class="btn small" id="btnSetting">⚙ 名前・タグの編集</button>
+    <button type="button" class="btn small" id="btnUpdate">⬆ アプリ更新</button>
   </div>
   <div class="syncbar">
     <span class="who" id="userInfo"></span>
@@ -331,6 +335,20 @@ td.pcell .tripcol span:last-child{text-align:right}
   </div>
   <p class="msg" id="storageMsg">データはこのブラウザ内（IndexedDB）に保存されます。ときどきバックアップを保存してください。</p>
 </main>
+<dialog id="upDlg" class="dp" aria-labelledby="upTitle"><div class="dbody updlg">
+  <h3 id="upTitle">アプリ更新</h3>
+  <label>GitHubのユーザー名<input id="upOwner" autocomplete="off"></label>
+  <label>リポジトリ名<input id="upRepo" autocomplete="off"></label>
+  <label>アップロード先<input id="upPath" autocomplete="off"></label>
+  <label>アクセストークン（この端末のブラウザに保存）<input id="upToken" type="password" autocomplete="off"></label>
+  <input type="file" id="upFile" accept=".html,text/html" hidden>
+  <div class="msg" id="upMsg" role="status"></div>
+  <div class="actions">
+    <button type="button" class="btn small primary" id="upPick">ファイルを選んでアップロード</button>
+    <button type="button" class="btn small" id="upForget">トークンを削除</button>
+    <button type="button" class="btn small" id="upClose">閉じる</button>
+  </div>
+</div></dialog>
 <dialog id="npDlg" class="dp" aria-labelledby="npTitle"><div class="dbody">
   <h3 id="npTitle"></h3>
   <select id="npSel" aria-label="都道府県"></select>
@@ -1505,6 +1523,55 @@ function renderCalendar(){
   h += '<div class="calitems">' + (list.length ? list.map(t => btn(t, 'who', '', `${dateText(t.v)}　${title(t)}`)).join('') : '<div class="msg">この月の旅行はありません</div>') + '</div>';
   $('calBody').innerHTML = h;
 }
+// ---------- アプリ更新（GitHubの index.html を差し替える） ----------
+function setupUpdate(){
+  const KEY = 'ghUpdate';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const say = t => { $('upMsg').textContent = t; };
+  $('btnUpdate').addEventListener('click', () => {
+    const c = load(), m = location.hostname.match(/^([^.]+)\.github\.io$/);
+    const seg = location.pathname.split('/').filter(x => x && !x.endsWith('.html'));
+    $('upOwner').value = c.owner || (m ? m[1] : '');
+    $('upRepo').value = c.repo || (m ? seg[0] || location.hostname : '');
+    $('upPath').value = c.path || 'index.html';
+    $('upToken').value = c.token || '';
+    say(''); $('upDlg').showModal();
+  });
+  $('upClose').addEventListener('click', () => $('upDlg').close());
+  $('upForget').addEventListener('click', () => { const c = load(); delete c.token; localStorage.setItem(KEY, JSON.stringify(c)); $('upToken').value = ''; say('トークンを削除しました'); });
+  const cfg = () => ({owner:$('upOwner').value.trim(), repo:$('upRepo').value.trim(), path:$('upPath').value.trim(), token:$('upToken').value.trim()});
+  $('upPick').addEventListener('click', () => {
+    if (Object.values(cfg()).some(x => !x)){ say('4つの欄をすべて入力してください'); return; }
+    $('upFile').value = ''; $('upFile').click();
+  });
+  $('upFile').addEventListener('change', async () => {
+    const f = $('upFile').files[0]; if (!f) return;
+    const c = cfg(), text = await f.text();
+    const title = (text.match(/<title>([^<]*)<\/title>/) || [])[1];
+    // テスト版や別のファイルを公開しないように確認する
+    if (!title || title.includes('テスト') || !/const firebaseConfig = \{/.test(text) || !/<\/html>\s*$/i.test(text)){
+      say('このファイルは本番用のindex.htmlではないため、中止しました（テスト版や途中で切れたファイルは使えません）'); return;
+    }
+    if (!confirm(`「${f.name}」を ${c.owner}/${c.repo} の ${c.path} として公開します。よろしいですか？`)) return;
+    const url = `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${c.path.split('/').map(encodeURIComponent).join('/')}`;
+    const headers = {Authorization:`Bearer ${c.token}`, Accept:'application/vnd.github+json'};
+    $('upPick').disabled = true; say('アップロード中…');
+    try {
+      const cur = await fetch(url, {headers, cache:'no-store'});
+      if (!cur.ok) throw new Error(cur.status);
+      const {sha} = await cur.json();
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const res = await fetch(url, {method:'PUT', headers, body:JSON.stringify({message:`アプリ更新 ${new Date().toLocaleString('ja-JP')}`, content:btoa(bin), sha})});
+      if (!res.ok) throw new Error(res.status);
+      localStorage.setItem(KEY, JSON.stringify(c));
+      say('アップロードしました。反映まで数分かかることがあります。その後、再読み込みしてください');
+    } catch (e){
+      const why = {401:'トークンが正しくないか、期限切れです', 403:'トークンの権限が足りません', 404:'リポジトリかファイルが見つかりません（名前とトークンの対象を確認してください）', 409:'同時に更新されたようです。もう一度試してください'};
+      say('失敗しました：' + (why[e.message] || e.message));
+    } finally { $('upPick').disabled = false; }
+  });
+}
 // ---------- イベント ----------
 function bind(){
   initDatePicker();
@@ -1530,6 +1597,7 @@ function bind(){
     $('npDlg').close(); openPref(c);
     $('fDate').value = newDate; $('fDate').dispatchEvent(new Event('change', {bubbles:true})); showWhen();
   });
+  setupUpdate();
   $('dSave').addEventListener('click', () => {
     $('fMsg').textContent = ''; $('fSubmit').click();
     if ($('fMsg').textContent) $('fMsg').scrollIntoView({block:'center'});
