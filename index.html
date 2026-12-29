@@ -214,6 +214,11 @@ tfoot td{font-weight:700;background:var(--bg)}
 .callegend{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12px;margin-bottom:8px}
 .callegend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;background:var(--who)}
 #viewCal + .filterbox{margin-top:14px}
+td.pcell{width:1%;white-space:nowrap;padding-left:4px;padding-right:4px}
+td.pcell .trip{line-height:1.35}
+td.pcell .tripcol{display:flex;gap:.5em;align-items:flex-start;width:max-content}
+td.pcell .tripcol span:last-child{text-align:right}
+.calev i:empty{display:none}
 </style>
 </head>
 <body class="locked">
@@ -1049,7 +1054,7 @@ function renderList(){
     rows += `<tr data-pref="${v.pref}" data-vid="${v.id}" tabindex="0">
       <td class="num">${no[v.id]}</td>
       <td class="dcell"><div>${esc(v.date || '日付なし')}</div><div class="dend">${v.dateEnd && v.dateEnd !== v.date ? '〜' + esc(v.dateEnd) : '&nbsp;'}</div></td>
-      <td style="white-space:nowrap">${esc(fullName(v.pref))}${tripText(v) ? `<div class="trip">${esc(tripText(v))}</div>` : ''}</td>
+      <td class="pcell">${esc(fullName(v.pref))}${tripText(v) ? `<div class="trip tripcol"><span>周遊</span><span>${tripText(v).replace('周遊：','').split('→').map(esc).join('<br>')}</span></div>` : ''}</td>
       <td class="num">${nth[v.id]}回目</td>
       <td><span class="chips">${tagsHTML(v)}</span></td>
       <td class="place">${esc(v.place)}</td>
@@ -1478,8 +1483,8 @@ function renderCalendar(){
   });
   const title = t => { const a = [t.v.place, t.v.memo].filter(Boolean).sort((x,y) => x.length - y.length)[0] || ''; return `${t.prefs.join('・')} ${a}`; };
   const color = t => { const w = Object.keys(WHO_COLOR).filter(n => t.tags.has(n)); return w.length > 1 ? MANY_COLOR : w.length ? WHO_COLOR[w[0]] : '#6b7280'; };
-  const icons = t => [MOVE_ICON, PURPOSE_ICON].map(m => Object.keys(m).filter(n => t.tags.has(n)).map(n => m[n]).join('')).join('');
-  const btn = (t, cls, style, text) => `<button type="button" class="${cls}" style="--who:${color(t)};${style}" data-pref="${t.v.pref}" data-vid="${t.v.id}" title="${esc(dateText(t.v) + ' ' + title(t))}"><b>${esc(text)}</b> <i>${icons(t)}</i></button>`;
+  const icons = (t, m) => Object.keys(m).filter(n => t.tags.has(n)).map(n => m[n]).join('');
+  const btn = (t, cls, style, text) => `<button type="button" class="${cls}" style="--who:${color(t)};${style}" data-pref="${t.v.pref}" data-vid="${t.v.id}" title="${esc(dateText(t.v) + ' ' + title(t))}"><i>${icons(t, PURPOSE_ICON)}</i><b>${esc(text)}</b> <i>${icons(t, MOVE_ICON)}</i></button>`;
   const first = new Date(calY, calM, 1), offset = (first.getDay() + 6) % 7, last = new Date(calY, calM + 1, 0);
   const weeks = Math.ceil((offset + last.getDate()) / 7), now = ymd(new Date());
   let h = '<div class="calweek" style="min-height:0">' + ['月','火','水','木','金','土','日'].map((w,i) => `<span class="dow${i===5?' sat':i===6?' sun':''}">${w}</span>`).join('') + '</div>';
