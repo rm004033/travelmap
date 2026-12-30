@@ -222,6 +222,10 @@ td.pcell .tripcol span:last-child{text-align:right}
 .updlg label{display:grid;gap:2px;font-size:12px;margin-bottom:8px}
 .updlg input{font-size:15px;padding:6px;width:100%;box-sizing:border-box}
 .updlg .msg{margin:6px 0}
+#stampMap{height:min(70vh,620px);border-radius:12px;border:1px solid var(--line);z-index:0}
+.stamphead{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-size:14px}
+.stampgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:8px}
+.stampgrid button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;padding:6px 8px;text-align:left;cursor:pointer}
 </style>
 </head>
 <body class="locked">
@@ -257,6 +261,7 @@ td.pcell .tripcol span:last-child{text-align:right}
       <button type="button" id="tabMap" aria-pressed="true">地図</button>
       <button type="button" id="tabList" aria-pressed="false">一覧</button>
       <button type="button" id="tabCal" aria-pressed="false">カレンダー</button>
+      <button type="button" id="tabStamp" aria-pressed="false">スタンプ</button>
     </div>
   </div>
   <section id="viewMap">
@@ -293,6 +298,16 @@ td.pcell .tripcol span:last-child{text-align:right}
       <button type="button" class="btn small" data-cal="0">今月</button>
     </div>
     <div id="calBody"></div>
+  </section>
+  <section id="viewStamp" hidden>
+    <div class="stamphead">
+      <b id="stampCount"></b>
+      <label><input type="checkbox" id="showTower" checked> タワー（黒枠）</label>
+      <label><input type="checkbox" id="showLight" checked> 灯台（青枠）</label>
+    </div>
+    <div id="stampMap">地図を読み込んでいます…</div>
+    <div class="msg">● 赤＝行った　○ 白＝まだ。丸か名前を押すと切り替えられます。</div>
+    <div class="stampgrid" id="stampList"></div>
   </section>
   <section id="viewList" hidden>
     <div class="newrow">
@@ -737,6 +752,7 @@ async function importMaps(src){
     let name = String(m.name || '読み込んだマップ'); if (names.has(name)) name += '（読込）';
     const nm = {name, created:Date.now()};
     if (Array.isArray(m.tags)) nm.tags = m.tags; else if (Array.isArray(m.types)) nm.types = m.types;
+    if (m.stamps && typeof m.stamps === 'object') nm.stamps = m.stamps;
     lastId = await store.putMap(nm);
     for (const v of (m.visits || [])){
       if (!Number.isInteger(v.pref) || v.pref < 1 || v.pref > 47) continue;
@@ -920,6 +936,7 @@ function renderAll(){
   renderDash(list, cnt);
   renderList();
   renderCalendar();
+  renderStamps();
   if (current) renderPref();
 }
 // ---------- ダッシュボード ----------
@@ -1572,16 +1589,115 @@ function setupUpdate(){
     } finally { $('upPick').disabled = false; }
   });
 }
+// ---------- スタンプラリー ----------
+// [種類(t=タワー, l=灯台), 名前, 県コード, 緯度, 経度, 記録から判定する言葉]
+const STAMPS = [
+  ['t','さっぽろテレビ塔',1,43.0611,141.3564,/(さっぽろ|札幌)テレビ塔/],
+  ['t','五稜郭タワー',1,41.7946,140.7540,/五稜郭タワー/],
+  ['t','行田タワー',11,36.1307,139.5016,/行田タワー/],
+  ['t','銚子ポートタワー',12,35.7385,140.8577,/銚子ポートタワー/],
+  ['t','千葉ポートタワー',12,35.6009,140.0966,/千葉ポートタワー/],
+  ['t','東京タワー',13,35.6586,139.7454,/東京タワー/],
+  ['t','横浜マリンタワー',14,35.4439,139.6509,/マリンタワー/],
+  ['t','中部電力 MIRAI TOWER',23,35.1723,136.9082,/MIRAI ?TOWER|ミライタワー|テレビ塔/i],
+  ['t','東山スカイタワー',23,35.1556,136.9752,/東山スカイ/],
+  ['t','ツインアーチ138',23,35.3445,136.7790,/ツインアーチ|138タワー/],
+  ['t','東尋坊タワー',18,36.2363,136.1287,/東尋坊タワー/],
+  ['t','クロスランドタワー',16,36.6583,136.8880,/クロスランド/],
+  ['t','通天閣',27,34.6525,135.5063,/通天閣/],
+  ['t','ニデック京都タワー',26,34.9875,135.7593,/京都タワー/],
+  ['t','神戸ポートタワー',28,34.6826,135.1867,/ポートタワー/],
+  ['t','空中庭園展望台',27,34.7053,135.4896,/空中庭園|梅田スカイ/],
+  ['t','福岡タワー',40,33.5933,130.3515,/福岡タワー/],
+  ['t','海峡ゆめタワー',35,33.9503,130.9237,/海峡ゆめ/],
+  ['t','夢みなとタワー',31,35.5406,133.2620,/夢みなと/],
+  ['t','別府タワー',44,33.2808,131.5063,/別府タワー/],
+  ['l','尻屋埼灯台',2,41.4303,141.4622,/尻屋/],
+  ['l','入道埼灯台',5,40.0022,139.7025,/入道[埼崎]/],
+  ['l','塩屋埼灯台',7,36.9947,140.9814,/塩屋[埼崎]/],
+  ['l','犬吠埼灯台',12,35.7078,140.8687,/犬吠/],
+  ['l','野島埼灯台',12,34.9016,139.8883,/野島[埼崎]/],
+  ['l','観音埼灯台',14,35.2562,139.7450,/観音[埼崎]/],
+  ['l','初島灯台',22,35.0375,139.1750,/初島灯台/],
+  ['l','御前埼灯台',22,34.5959,138.2259,/御前[埼崎]/],
+  ['l','安乗埼灯台',24,34.3656,136.9087,/安乗/],
+  ['l','大王埼灯台',24,34.2757,136.8993,/大王[埼崎]/],
+  ['l','潮岬灯台',30,33.4378,135.7545,/潮岬/],
+  ['l','出雲日御碕灯台',32,35.4336,132.6292,/日御[碕崎]/],
+  ['l','角島灯台',35,34.3527,130.8405,/角島/],
+  ['l','都井岬灯台',45,31.3669,131.3445,/都井/],
+  ['l','残波岬灯台',47,26.4411,127.7122,/残波/],
+  ['l','平安名埼灯台',47,24.7194,125.4683,/平安名/],
+];
+let sMap = null, sLayer = null, leafletLoading = null;
+function loadLeaflet(){
+  if (window.L) return Promise.resolve();
+  return leafletLoading ||= new Promise((ok, ng) => {
+    const base = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
+    const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = base + 'leaflet.min.css'; document.head.appendChild(c);
+    const s = document.createElement('script'); s.src = base + 'leaflet.min.js';
+    s.onload = ok; s.onerror = () => { leafletLoading = null; s.remove(); ng(); }; document.head.appendChild(s);
+  });
+}
+// 手で切り替えた値を優先し、なければ旅行記録の文章から判定する
+function stampState(s){
+  const hits = visits.filter(v => v.pref === s[2] && s[5].test(`${v.place || ''} ${v.memo || ''}`));
+  const manual = map.stamps?.[s[1]];
+  return {hits, done: manual ?? hits.length > 0};
+}
+async function toggleStamp(s){
+  map.stamps = {...map.stamps, [s[1]]: !stampState(s).done};
+  renderStamps();
+  try { await store.putMap(map); } catch { await notify('保存できませんでした。通信を確認してください'); }
+}
+function renderStamps(){
+  if (!map || $('viewStamp').hidden) return;
+  const all = STAMPS.map(s => ({s, ...stampState(s)}));
+  const count = k => { const a = all.filter(x => x.s[0] === k); return `${a.filter(x => x.done).length}/${a.length}`; };
+  $('stampCount').textContent = `タワー ${count('t')}　灯台 ${count('l')}`;
+  const list = all.filter(x => $(x.s[0] === 't' ? 'showTower' : 'showLight').checked);
+  $('stampList').innerHTML = list.map(x => `<button type="button" data-stamp="${esc(x.s[1])}">${x.done ? '🔴' : '⚪'} ${esc(x.s[1])}</button>`).join('');
+  if (!sMap) return;
+  sLayer.clearLayers();
+  list.forEach(({s, hits, done}) => {
+    const note = hits.length ? hits.map(v => esc(dateText(v))).join('<br>') : '記録に名前はありません';
+    const box = document.createElement('div');
+    box.innerHTML = `<b>${esc(s[1])}</b><br>${note}<br><button type="button" class="btn small">${done ? '「まだ」にする' : '「行った」にする'}</button>`;
+    box.querySelector('button').addEventListener('click', () => { sMap.closePopup(); toggleStamp(s); });
+    L.circleMarker([s[3], s[4]], {radius:8, weight:2.5, color:s[0] === 't' ? '#111' : '#2563eb', fillColor:done ? '#e11d48' : '#fff', fillOpacity:1})
+      .bindTooltip(s[1]).bindPopup(box).addTo(sLayer);
+  });
+}
+async function showStamps(){
+  renderStamps();
+  try { await loadLeaflet(); } catch { $('stampMap').textContent = '地図を読み込めませんでした。通信を確認して、もう一度「スタンプ」を押してください。'; return; }
+  if (!sMap){
+    $('stampMap').textContent = '';
+    sMap = L.map('stampMap').fitBounds([[30.5,129],[45,143]]);
+    L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {maxZoom:18, attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html">地理院タイル</a>'}).addTo(sMap);
+    sLayer = L.layerGroup().addTo(sMap);
+  }
+  sMap.invalidateSize(); renderStamps();
+}
+function setupStamps(){
+  ['showTower','showLight'].forEach(id => $(id).addEventListener('change', renderStamps));
+  $('stampList').addEventListener('click', e => {
+    const b = e.target.closest('button[data-stamp]');
+    if (b) toggleStamp(STAMPS.find(s => s[1] === b.dataset.stamp));
+  });
+}
 // ---------- イベント ----------
 function bind(){
   initDatePicker();
   const setTab = name => {
-    ['Map','List','Cal'].forEach(n => { $('tab' + n).setAttribute('aria-pressed', n === name); $('view' + n).hidden = n !== name; });
+    ['Map','List','Cal','Stamp'].forEach(n => { $('tab' + n).setAttribute('aria-pressed', n === name); $('view' + n).hidden = n !== name; });
     // カレンダーでは絞り込み欄を下に、地図・一覧ではカレンダーより前に置く
     const box = document.querySelector('.filterbox');
     name === 'Cal' ? $('viewCal').after(box) : $('viewCal').before(box);
+    box.hidden = name === 'Stamp';
+    if (name === 'Stamp') showStamps();
   };
-  ['Map','List','Cal'].forEach(n => $('tab' + n).addEventListener('click', () => setTab(n)));
+  ['Map','List','Cal','Stamp'].forEach(n => $('tab' + n).addEventListener('click', () => setTab(n)));
   $('viewCal').addEventListener('click', e => {
     const c = e.target.closest('button[data-cal]');
     if (c){ const n = +c.dataset.cal; n ? moveCal(calY, calM + n) : moveCal(new Date().getFullYear(), new Date().getMonth()); return; }
@@ -1598,6 +1714,7 @@ function bind(){
     $('fDate').value = newDate; $('fDate').dispatchEvent(new Event('change', {bubbles:true})); showWhen();
   });
   setupUpdate();
+  setupStamps();
   $('dSave').addEventListener('click', () => {
     $('fMsg').textContent = ''; $('fSubmit').click();
     if ($('fMsg').textContent) $('fMsg').scrollIntoView({block:'center'});
@@ -1898,7 +2015,7 @@ function bind(){
     const out = [];
     for (const m of maps){
       const vs = await store.getVisits(m.id); await normalize(m, vs);
-      out.push({name:m.name, tags:m.tags, visits:vs.map(({id,mapId,...r}) => r)});
+      out.push({name:m.name, tags:m.tags, stamps:m.stamps, visits:vs.map(({id,mapId,...r}) => r)});
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify({app:'travelMap', version:3, exported:new Date().toISOString(), maps:out})], {type:'application/json'}));
@@ -1991,7 +2108,7 @@ function bindAuth(){
       const lm = await IDB.getMaps(), src = [];
       for (const m of lm){
         const vs = await IDB.getVisits(m.id);
-        if (vs.length) src.push({name:m.name, tags:m.tags, types:m.types, visits:vs.map(v => v.tagIds ? v : {...v, typeId:v.typeId || ('t' + (v.type || 3))})});
+        if (vs.length) src.push({name:m.name, tags:m.tags, stamps:m.stamps, types:m.types, visits:vs.map(v => v.tagIds ? v : {...v, typeId:v.typeId || ('t' + (v.type || 3))})});
       }
       if (maps.length === 1 && !(await store.getVisits(maps[0].id)).length){ await store.deleteMap(maps[0].id); maps = []; }
       const {lastId, total} = await importMaps(src);
