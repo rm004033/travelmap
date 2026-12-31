@@ -226,6 +226,7 @@ td.pcell .tripcol span:last-child{text-align:right}
 .stamphead{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-size:14px}
 .stampgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:8px}
 .stampgrid button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;padding:6px 8px;text-align:left;cursor:pointer}
+.stamptitle{font-size:15px;margin:14px 0 0}
 </style>
 </head>
 <body class="locked">
@@ -300,14 +301,16 @@ td.pcell .tripcol span:last-child{text-align:right}
     <div id="calBody"></div>
   </section>
   <section id="viewStamp" hidden>
-    <div class="stamphead">
-      <b id="stampCount"></b>
-      <label><input type="checkbox" id="showTower" checked> タワー（黒枠）</label>
-      <label><input type="checkbox" id="showLight" checked> 灯台（青枠）</label>
-    </div>
+    <div class="stamphead"><b id="stampCount"></b></div>
     <div id="stampMap">地図を読み込んでいます…</div>
-    <div class="msg">● 赤＝行った　○ 白＝まだ。丸か名前を押すと切り替えられます。</div>
-    <div class="stampgrid" id="stampList"></div>
+    <div class="stamphead" style="margin-top:8px">
+      <label><input type="checkbox" id="show_t" checked> タワー</label>
+      <label><input type="checkbox" id="show_l" checked> 灯台</label>
+      <label><input type="checkbox" id="show_c" checked> 現存天守</label>
+      <label><input type="checkbox" id="show_m" checked> 百名山</label>
+    </div>
+    <div class="msg">行った所は色付き（赤＝タワー、青＝灯台、黄＝城、緑＝百名山）、まだは白。丸か名前を押すと切り替えられます。</div>
+    <div id="stampList"></div>
   </section>
   <section id="viewList" hidden>
     <div class="newrow">
@@ -344,6 +347,7 @@ td.pcell .tripcol span:last-child{text-align:right}
   </section>
   <div class="tools">
     <button type="button" class="btn" id="btnExport">バックアップを保存（全マップ）</button>
+    <button type="button" class="btn" id="btnCsv">CSVで出力（表示中の記録）</button>
     <button type="button" class="btn" id="btnImport">バックアップを読み込む</button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
     <button type="button" class="btn primary" id="btnMigrate" hidden>この端末の記録をクラウドへ取り込む</button>
@@ -1612,6 +1616,7 @@ const STAMPS = [
   ['t','海峡ゆめタワー',35,33.9503,130.9237,/海峡ゆめ/],
   ['t','夢みなとタワー',31,35.5406,133.2620,/夢みなと/],
   ['t','別府タワー',44,33.2808,131.5063,/別府タワー/],
+  ['t','プレイパーク ゴールドタワー',37,34.3107,133.8188,/ゴールドタワー/],
   ['l','尻屋埼灯台',2,41.4303,141.4622,/尻屋/],
   ['l','入道埼灯台',5,40.0022,139.7025,/入道[埼崎]/],
   ['l','塩屋埼灯台',7,36.9947,140.9814,/塩屋[埼崎]/],
@@ -1628,6 +1633,118 @@ const STAMPS = [
   ['l','都井岬灯台',45,31.3669,131.3445,/都井/],
   ['l','残波岬灯台',47,26.4411,127.7122,/残波/],
   ['l','平安名埼灯台',47,24.7194,125.4683,/平安名/],
+  ['c','弘前城',[2],40.6076,140.464,/弘前城/],
+  ['c','松本城',[20],36.2387,137.969,/松本城/],
+  ['c','丸岡城',[18],36.1524,136.2721,/丸岡城/],
+  ['c','犬山城',[23],35.3883,136.9392,/犬山城/],
+  ['c','彦根城',[25],35.2764,136.2518,/彦根城/],
+  ['c','姫路城',[28],34.8394,134.6939,/姫路城/],
+  ['c','松江城',[32],35.4751,133.0507,/松江城/],
+  ['c','備中松山城',[33],34.809,133.6222,/備中松山城/],
+  ['c','丸亀城',[37],34.286,133.8002,/丸亀城/],
+  ['c','松山城',[38],33.8456,132.7657,/(?<!備中)松山城/],
+  ['c','宇和島城',[38],33.2193,132.5653,/宇和島城/],
+  ['c','高知城',[39],33.5607,133.5315,/高知城/],
+  ['m','利尻山',[1],45.179,141.242,/利尻山/],
+  ['m','羅臼岳',[1],44.076,145.122,/羅臼岳/],
+  ['m','斜里岳',[1],43.766,144.718,/斜里岳/],
+  ['m','阿寒岳',[1],43.386,144.009,/阿寒岳/],
+  ['m','大雪山',[1],43.664,142.854,/大雪山/],
+  ['m','トムラウシ山',[1],43.527,142.849,/トムラウシ山/],
+  ['m','十勝岳',[1],43.418,142.686,/十勝岳/],
+  ['m','幌尻岳',[1],42.719,142.683,/幌尻岳/],
+  ['m','後方羊蹄山',[1],42.827,140.811,/羊蹄山/],
+  ['m','岩木山',[2],40.656,140.303,/岩木山/],
+  ['m','八甲田山',[2],40.659,140.878,/八甲田山/],
+  ['m','八幡平',[3,5],39.958,140.854,/八幡平/],
+  ['m','岩手山',[3],39.853,141.001,/岩手山/],
+  ['m','早池峰山',[3],39.559,141.489,/早池峰山/],
+  ['m','鳥海山',[5,6],39.099,140.049,/鳥海山/],
+  ['m','月山',[6],38.549,140.027,/月山/],
+  ['m','朝日岳',[6,15],38.261,139.922,/朝日岳/],
+  ['m','蔵王山',[4,6],38.144,140.44,/蔵王山/],
+  ['m','飯豊山',[6,7,15],37.855,139.707,/飯豊山/],
+  ['m','吾妻山',[6,7],37.738,140.141,/吾妻山/],
+  ['m','安達太良山',[7],37.621,140.288,/安達太良山/],
+  ['m','磐梯山',[7],37.601,140.072,/磐梯山/],
+  ['m','会津駒ヶ岳',[7],37.048,139.354,/会津駒[ヶケ]岳/],
+  ['m','那須岳',[9],37.125,139.963,/那須岳/],
+  ['m','越後駒ヶ岳',[15],37.123,139.074,/越後駒[ヶケ]岳/],
+  ['m','平ヶ岳',[10,15],37.002,139.17,/平[ヶケ]岳/],
+  ['m','巻機山',[10,15],36.979,138.964,/巻機山/],
+  ['m','燧ヶ岳',[7],36.955,139.285,/燧[ヶケ]岳/],
+  ['m','至仏山',[10],36.904,139.173,/至仏山/],
+  ['m','谷川岳',[10,15],36.837,138.93,/谷川岳/],
+  ['m','雨飾山',[15,20],36.901,137.962,/雨飾山/],
+  ['m','苗場山',[15,20],36.846,138.69,/苗場山/],
+  ['m','妙高山',[15],36.891,138.114,/妙高山/],
+  ['m','火打山',[15],36.923,138.068,/火打山/],
+  ['m','高妻山',[15,20],36.8,138.052,/高妻山/],
+  ['m','男体山',[9],36.765,139.491,/男体山/],
+  ['m','日光白根山',[9,10],36.799,139.376,/日光白根山/],
+  ['m','皇海山',[9,10],36.69,139.337,/皇海山/],
+  ['m','武尊山',[10],36.805,139.133,/武尊山/],
+  ['m','赤城山',[10],36.56,139.193,/赤城山/],
+  ['m','草津白根山',[10],36.618,138.528,/草津白根山/],
+  ['m','四阿山',[10,20],36.542,138.413,/四阿山/],
+  ['m','浅間山',[10,20],36.406,138.523,/浅間山/],
+  ['m','筑波山',[8],36.225,140.107,/筑波山/],
+  ['m','白馬岳',[16,20],36.759,137.759,/白馬岳/],
+  ['m','五竜岳',[16,20],36.658,137.753,/五竜岳/],
+  ['m','鹿島槍ヶ岳',[16,20],36.624,137.747,/鹿島槍[ヶケ]岳/],
+  ['m','剱岳',[16],36.623,137.617,/[剱剣]岳/],
+  ['m','立山',[16],36.576,137.62,/立山/],
+  ['m','薬師岳',[16],36.469,137.545,/薬師岳/],
+  ['m','黒部五郎岳',[16,21],36.393,137.54,/黒部五郎岳/],
+  ['m','水晶岳',[16],36.426,137.603,/水晶岳/],
+  ['m','鷲羽岳',[16,20],36.403,137.605,/鷲羽岳/],
+  ['m','槍ヶ岳',[20,21],36.342,137.648,/槍[ヶケ]岳/],
+  ['m','穂高岳',[20,21],36.289,137.648,/穂高岳/],
+  ['m','常念岳',[20],36.326,137.728,/常念岳/],
+  ['m','笠ヶ岳',[21],36.316,137.55,/笠[ヶケ]岳/],
+  ['m','焼岳',[20,21],36.227,137.587,/焼岳/],
+  ['m','乗鞍岳',[20,21],36.106,137.554,/乗鞍岳/],
+  ['m','御嶽山',[20,21],35.893,137.48,/御[嶽岳]山/],
+  ['m','美ヶ原',[20],36.226,138.107,/美[ヶケ]原/],
+  ['m','霧ヶ峰',[20],36.103,138.197,/霧[ヶケ]峰/],
+  ['m','蓼科山',[20],36.104,138.295,/蓼科山/],
+  ['m','八ヶ岳',[19,20],35.971,138.37,/八[ヶケ]岳/],
+  ['m','両神山',[11],36.023,138.842,/両神山/],
+  ['m','雲取山',[11,13,19],35.856,138.944,/雲取山/],
+  ['m','甲武信ヶ岳',[11,19,20],35.909,138.729,/甲武信[ヶケ]岳/],
+  ['m','金峰山',[19,20],35.872,138.626,/金峰山/],
+  ['m','瑞牆山',[19],35.893,138.592,/瑞牆山/],
+  ['m','大菩薩嶺',[19],35.749,138.846,/大菩薩嶺/],
+  ['m','丹沢山',[14],35.474,139.163,/丹沢山/],
+  ['m','富士山',[19,22],35.361,138.727,/富士山/],
+  ['m','天城山',[22],34.863,139.002,/天城山/],
+  ['m','木曽駒ヶ岳',[20],35.789,137.804,/木曽駒[ヶケ]岳/],
+  ['m','空木岳',[20],35.719,137.817,/空木岳/],
+  ['m','恵那山',[20,21],35.444,137.598,/恵那山/],
+  ['m','甲斐駒ヶ岳',[19,20],35.758,138.237,/甲斐駒[ヶケ]岳/],
+  ['m','仙丈ヶ岳',[19,20],35.72,138.184,/仙丈[ヶケ]岳/],
+  ['m','鳳凰山',[19],35.702,138.304,/鳳凰山/],
+  ['m','北岳',[19],35.674,138.239,/北岳/],
+  ['m','間ノ岳',[19,22],35.646,138.228,/間ノ岳/],
+  ['m','塩見岳',[20,22],35.574,138.184,/塩見岳/],
+  ['m','悪沢岳',[22],35.501,138.183,/悪沢岳/],
+  ['m','赤石岳',[20,22],35.461,138.158,/赤石岳/],
+  ['m','聖岳',[20,22],35.423,138.14,/聖岳/],
+  ['m','光岳',[20,22],35.338,138.084,/光岳/],
+  ['m','白山',[17,21],36.155,136.771,/白山/],
+  ['m','荒島岳',[18],35.934,136.601,/荒島岳/],
+  ['m','伊吹山',[21,25],35.418,136.406,/伊吹山/],
+  ['m','大台ヶ原山',[24,29],34.185,136.109,/大台[ヶケ]原/],
+  ['m','大峰山',[29],34.18,135.942,/大峰山/],
+  ['m','大山',[31],35.371,133.546,/大山/],
+  ['m','剣山',[36],33.854,134.094,/剣山/],
+  ['m','石鎚山',[38],33.768,133.115,/石鎚山/],
+  ['m','九重山',[44],33.086,131.249,/九重山/],
+  ['m','祖母山',[44,45],32.828,131.347,/祖母山/],
+  ['m','阿蘇山',[43],32.884,131.104,/阿蘇山/],
+  ['m','霧島山',[45,46],31.934,130.862,/霧島山/],
+  ['m','開聞岳',[46],31.18,130.528,/開聞岳/],
+  ['m','宮之浦岳',[46],30.336,130.504,/宮之浦岳/],
 ];
 let sMap = null, sLayer = null, leafletLoading = null;
 function loadLeaflet(){
@@ -1640,8 +1757,16 @@ function loadLeaflet(){
   });
 }
 // 手で切り替えた値を優先し、なければ旅行記録の文章から判定する
+// 百名山は眺めただけの記録が多いので、「登山」タグ付きか「◯◯登山・登頂」の記録だけを数える
+const KINDS = {t:['タワー','#e11d48','🔴'], l:['灯台','#2563eb','🔵'], c:['現存天守','#facc15','🟡'], m:['日本百名山','#16a34a','🟢']};
 function stampState(s){
-  const hits = visits.filter(v => v.pref === s[2] && s[5].test(`${v.place || ''} ${v.memo || ''}`));
+  const climbId = map.tags.find(t => t.label === '登山')?.id;
+  const hits = visits.filter(v => {
+    if (![].concat(s[2]).includes(v.pref)) return false;
+    const text = `${v.place || ''} ${v.memo || ''}`;
+    if (s[0] !== 'm') return s[5].test(text);
+    return ((v.tagIds || []).includes(climbId) && s[5].test(text)) || new RegExp(`(${s[5].source})(登山|登頂)`).test(text);
+  });
   const manual = map.stamps?.[s[1]];
   return {hits, done: manual ?? hits.length > 0};
 }
@@ -1653,18 +1778,20 @@ async function toggleStamp(s){
 function renderStamps(){
   if (!map || $('viewStamp').hidden) return;
   const all = STAMPS.map(s => ({s, ...stampState(s)}));
-  const count = k => { const a = all.filter(x => x.s[0] === k); return `${a.filter(x => x.done).length}/${a.length}`; };
-  $('stampCount').textContent = `タワー ${count('t')}　灯台 ${count('l')}`;
-  const list = all.filter(x => $(x.s[0] === 't' ? 'showTower' : 'showLight').checked);
-  $('stampList').innerHTML = list.map(x => `<button type="button" data-stamp="${esc(x.s[1])}">${x.done ? '🔴' : '⚪'} ${esc(x.s[1])}</button>`).join('');
+  const groups = Object.keys(KINDS).map(k => ({k, a:all.filter(x => x.s[0] === k)}));
+  const label = g => `${KINDS[g.k][0]} ${g.a.filter(x => x.done).length}/${g.a.length}`;
+  $('stampCount').textContent = groups.map(label).join('　');
+  const shownGroups = groups.filter(g => $('show_' + g.k).checked);
+  $('stampList').innerHTML = shownGroups.map(g => `<h3 class="stamptitle">${label(g)}</h3><div class="stampgrid">${g.a.map(x =>
+    `<button type="button" data-stamp="${esc(x.s[1])}">${x.done ? KINDS[g.k][2] : '⚪'} ${esc(x.s[1])}</button>`).join('')}</div>`).join('');
   if (!sMap) return;
   sLayer.clearLayers();
-  list.forEach(({s, hits, done}) => {
-    const note = hits.length ? hits.map(v => esc(dateText(v))).join('<br>') : '記録に名前はありません';
+  shownGroups.flatMap(g => g.a).forEach(({s, hits, done}) => {
+    const note = hits.length ? hits.map(v => esc(dateText(v))).join('<br>') : '該当する記録はありません';
     const box = document.createElement('div');
     box.innerHTML = `<b>${esc(s[1])}</b><br>${note}<br><button type="button" class="btn small">${done ? '「まだ」にする' : '「行った」にする'}</button>`;
     box.querySelector('button').addEventListener('click', () => { sMap.closePopup(); toggleStamp(s); });
-    L.circleMarker([s[3], s[4]], {radius:8, weight:2.5, color:s[0] === 't' ? '#111' : '#2563eb', fillColor:done ? '#e11d48' : '#fff', fillOpacity:1})
+    L.circleMarker([s[3], s[4]], {radius:s[0] === 'm' ? 6 : 8, weight:2, color:done ? '#333' : KINDS[s[0]][1], fillColor:done ? KINDS[s[0]][1] : '#fff', fillOpacity:1})
       .bindTooltip(s[1]).bindPopup(box).addTo(sLayer);
   });
 }
@@ -1680,11 +1807,30 @@ async function showStamps(){
   sMap.invalidateSize(); renderStamps();
 }
 function setupStamps(){
-  ['showTower','showLight'].forEach(id => $(id).addEventListener('change', renderStamps));
+  Object.keys(KINDS).forEach(k => $('show_' + k).addEventListener('change', renderStamps));
   $('stampList').addEventListener('click', e => {
     const b = e.target.closest('button[data-stamp]');
     if (b) toggleStamp(STAMPS.find(s => s[1] === b.dataset.stamp));
   });
+}
+// ---------- CSV出力 ----------
+function exportCSV(){
+  const list = [...shown()].sort((a,b) => cmpDate(a,b) || byOrder(a,b));
+  if (!list.length){ notify('出力する記録がありません'); return; }
+  const groups = ['だれが','交通手段','期間','目的'];
+  const cell = x => { let t = String(x ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return `"${t.replace(/"/g,'""')}"`; };
+  const rows = [['出発日','帰着日','都道府県','どこへ','一言メモ',...groups,'周遊順','マイレージ(km)']];
+  list.forEach(v => {
+    const tags = (v.tagIds || []).map(tagOf).filter(Boolean);
+    rows.push([v.date, v.dateEnd || v.date, fullName(v.pref), v.place, v.memo,
+      ...groups.map(g => tags.filter(t => t.group === g).map(t => t.label).join('・')),
+      v.tripId ? (v.tripOrder ?? 0) + 1 : '', v.km]);
+  });
+  // 先頭のBOMで、Excelでも文字化けしないようにする
+  const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], {type:'text/csv'}));
+  const a = document.createElement('a');
+  a.href = url; a.download = `travel_map_${today()}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 // ---------- イベント ----------
 function bind(){
@@ -1714,6 +1860,7 @@ function bind(){
     $('fDate').value = newDate; $('fDate').dispatchEvent(new Event('change', {bubbles:true})); showWhen();
   });
   setupUpdate();
+  $('btnCsv').addEventListener('click', exportCSV);
   setupStamps();
   $('dSave').addEventListener('click', () => {
     $('fMsg').textContent = ''; $('fSubmit').click();
