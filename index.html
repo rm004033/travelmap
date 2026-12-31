@@ -227,6 +227,7 @@ td.pcell .tripcol span:last-child{text-align:right}
 .stampgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;margin-top:8px}
 .stampgrid button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;padding:6px 8px;text-align:left;cursor:pointer}
 .stamptitle{font-size:15px;margin:14px 0 0}
+#stampMap + .filterbox{margin-top:10px}
 </style>
 </head>
 <body class="locked">
@@ -1759,16 +1760,19 @@ function loadLeaflet(){
 // 手で切り替えた値を優先し、なければ旅行記録の文章から判定する
 // 百名山は眺めただけの記録が多いので、「登山」タグ付きか「◯◯登山・登頂」の記録だけを数える
 const KINDS = {t:['タワー','#e11d48','🔴'], l:['灯台','#2563eb','🔵'], c:['現存天守','#facc15','🟡'], m:['日本百名山','#16a34a','🟢']};
-function stampState(s){
+// filtered=true なら、期間・タグの絞り込みに合う記録だけで判定する
+function stampState(s, filtered){
+  filtered = filtered && isFiltered();
   const climbId = map.tags.find(t => t.label === '登山')?.id;
-  const hits = visits.filter(v => {
+  const hits = (filtered ? [...shown()] : visits).filter(v => {
     if (![].concat(s[2]).includes(v.pref)) return false;
     const text = `${v.place || ''} ${v.memo || ''}`;
     if (s[0] !== 'm') return s[5].test(text);
     return ((v.tagIds || []).includes(climbId) && s[5].test(text)) || new RegExp(`(${s[5].source})(登山|登頂)`).test(text);
   });
   const manual = map.stamps?.[s[1]];
-  return {hits, done: manual ?? hits.length > 0};
+  // 絞り込み中は、手で「行った」にしただけ（記録なし）の所は白にする
+  return {hits, done: filtered ? manual !== false && hits.length > 0 : manual ?? hits.length > 0};
 }
 async function toggleStamp(s){
   map.stamps = {...map.stamps, [s[1]]: !stampState(s).done};
@@ -1777,7 +1781,7 @@ async function toggleStamp(s){
 }
 function renderStamps(){
   if (!map || $('viewStamp').hidden) return;
-  const all = STAMPS.map(s => ({s, ...stampState(s)}));
+  const all = STAMPS.map(s => ({s, ...stampState(s, true)}));
   const groups = Object.keys(KINDS).map(k => ({k, a:all.filter(x => x.s[0] === k)}));
   const label = g => `${KINDS[g.k][0]} ${g.a.filter(x => x.done).length}/${g.a.length}`;
   $('stampCount').textContent = groups.map(label).join('　');
@@ -1840,8 +1844,8 @@ function bind(){
     // カレンダーでは絞り込み欄を下に、地図・一覧ではカレンダーより前に置く
     const box = document.querySelector('.filterbox');
     name === 'Cal' ? $('viewCal').after(box) : $('viewCal').before(box);
-    box.hidden = name === 'Stamp';
-    if (name === 'Stamp') showStamps();
+    box.hidden = false;
+    if (name === 'Stamp'){ $('stampMap').after(box); showStamps(); }
   };
   ['Map','List','Cal','Stamp'].forEach(n => $('tab' + n).addEventListener('click', () => setTab(n)));
   $('viewCal').addEventListener('click', e => {
