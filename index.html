@@ -362,7 +362,9 @@ td.pcell .tripcol span:last-child{text-align:right}
   <label>アップロード先<input id="upPath" autocomplete="off"></label>
   <label>アクセストークン（この端末のブラウザに保存）<input id="upToken" type="password" autocomplete="off"></label>
   <input type="file" id="upFile" accept=".html,text/html" hidden>
-  <div class="msg" id="upMsg" role="status"></div>
+  <progress id="upBar" style="width:100%" hidden></progress>
+  <div class="msg" id="upMsg" role="status" style="white-space:pre-line"></div>
+  <button type="button" class="btn small primary" id="upReload" hidden>再読み込みして新しい版を開く</button>
   <div class="actions">
     <button type="button" class="btn small primary" id="upPick">ファイルを選んでアップロード</button>
     <button type="button" class="btn small" id="upForget">トークンを削除</button>
@@ -1609,7 +1611,33 @@ function setupUpdate(){
     $('upToken').value = c.token || '';
     say(''); $('upDlg').showModal();
   });
+  let busy = false, timer = null;
+  const guard = e => { e.preventDefault(); e.returnValue = ''; };
+  const lock = on => { busy = on; $('upClose').disabled = on; on ? addEventListener('beforeunload', guard) : removeEventListener('beforeunload', guard); };
+  $('upDlg').addEventListener('cancel', e => { if (busy) e.preventDefault(); });
+  document.addEventListener('keydown', e => { if (busy && e.key === 'Escape') e.preventDefault(); }, true);
+  $('upReload').addEventListener('click', () => location.replace(location.pathname + '?v=' + Date.now()));
   $('upClose').addEventListener('click', () => $('upDlg').close());
+  // 公開中のページを10秒ごとに読み、アップロードした内容に変わったら完了
+  function waitPublish(text, path){
+    const done = (title) => { clearInterval(timer); $('upBar').hidden = true; $('upPick').disabled = false; say(title); if (!$('upDlg').open) $('upDlg').showModal(); };
+    if (!location.hostname.endsWith('.github.io')){ done('✅ アップロード完了\n公開の状況は、このページからは確認できません。数分後に公開先を開いて確認してください'); return; }
+    const url = new URL(path.split('/').pop(), location.href), start = Date.now();
+    let checking = false;
+    timer = setInterval(async () => {
+      const sec = Math.round((Date.now() - start) / 1000);
+      say(`✅ 1. アップロード完了\n⏳ 2. GitHubの公開を待っています…（${Math.floor(sec/60)}分${sec%60}秒）\nこの画面は閉じてもかまいません。公開されたらもう一度表示します`);
+      if (checking || sec % 10) return;
+      checking = true;
+      try{
+        url.search = 'check=' + Date.now();
+        const r = await fetch(url, {cache:'no-store'});
+        if (r.ok && await r.text() === text){ done('✅ 更新が完了しました\n新しい版が公開されています'); $('upReload').hidden = false; }
+        else if (sec >= 600) done('⚠ アップロードは完了しましたが、10分たっても公開されていません\nGitHubの「Actions」タブで状態を確認してください');
+      }catch{ if (sec >= 600) done('⚠ 公開の確認ができませんでした。通信とGitHubの「Actions」タブを確認してください'); }
+      finally{ checking = false; }
+    }, 1000);
+  }
   $('upForget').addEventListener('click', () => { const c = load(); delete c.token; localStorage.setItem(KEY, JSON.stringify(c)); $('upToken').value = ''; say('トークンを削除しました'); });
   const cfg = () => ({owner:$('upOwner').value.trim(), repo:$('upRepo').value.trim(), path:$('upPath').value.trim(), token:$('upToken').value.trim()});
   $('upPick').addEventListener('click', () => {
@@ -1627,7 +1655,8 @@ function setupUpdate(){
     if (!confirm(`「${f.name}」を ${c.owner}/${c.repo} の ${c.path} として公開します。よろしいですか？`)) return;
     const url = `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${c.path.split('/').map(encodeURIComponent).join('/')}`;
     const headers = {Authorization:`Bearer ${c.token}`, Accept:'application/vnd.github+json'};
-    $('upPick').disabled = true; say('アップロード中…');
+    clearInterval(timer); lock(true); $('upPick').disabled = true; $('upBar').hidden = false; $('upReload').hidden = true;
+    say('⏳ 1. アップロード中…\nこの画面を閉じないでください');
     try {
       const cur = await fetch(url, {headers, cache:'no-store'});
       if (!cur.ok) throw new Error(cur.status);
@@ -1637,11 +1666,12 @@ function setupUpdate(){
       const res = await fetch(url, {method:'PUT', headers, body:JSON.stringify({message:`アプリ更新 ${new Date().toLocaleString('ja-JP')}`, content:btoa(bin), sha})});
       if (!res.ok) throw new Error(res.status);
       localStorage.setItem(KEY, JSON.stringify(c));
-      say('アップロードしました。反映まで数分かかることがあります。その後、再読み込みしてください');
+      lock(false); waitPublish(text, c.path);
     } catch (e){
       const why = {401:'トークンが正しくないか、期限切れです', 403:'トークンの権限が足りません', 404:'リポジトリかファイルが見つかりません（名前とトークンの対象を確認してください）', 409:'同時に更新されたようです。もう一度試してください'};
-      say('失敗しました：' + (why[e.message] || e.message));
-    } finally { $('upPick').disabled = false; }
+      lock(false); $('upBar').hidden = true; $('upPick').disabled = false;
+      say('⚠ アップロードに失敗しました\n' + (why[e.message] || e.message));
+    }
   });
 }
 // ---------- スタンプラリー ----------
