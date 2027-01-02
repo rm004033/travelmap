@@ -369,6 +369,12 @@ td.pcell .tripcol span:last-child{text-align:right}
     <button type="button" class="btn small" id="upClose">閉じる</button>
   </div>
 </div></dialog>
+<dialog id="impDlg" class="dp" aria-labelledby="impTitle"><div class="dbody">
+  <h3 id="impTitle"></h3>
+  <progress id="impBar" style="width:100%"></progress>
+  <p id="impMsg" role="status" style="white-space:pre-line"></p>
+  <div class="actions"><button type="button" class="btn small primary" id="impClose">閉じる</button></div>
+</div></dialog>
 <dialog id="npDlg" class="dp" aria-labelledby="npTitle"><div class="dbody">
   <h3 id="npTitle"></h3>
   <select id="npSel" aria-label="都道府県"></select>
@@ -708,6 +714,18 @@ function makeCloudStore({fdb, fs}){
         v.photos = arr; photoCache.set(v.id, JSON.stringify(arr)); delete v.photoCount; return v;
       });
     },
+    // 写真のない記録は50件ずつまとめて保存する（読み込み用。すべて新規の記録）
+    async putVisits(list, step){
+      const plainOnes = list.filter(v => !(v.photos || []).length);
+      for (let i = 0; i < plainOnes.length; i += 50){
+        const part = plainOnes.slice(i, i + 50), b = writeBatch(fdb);
+        part.forEach(v => { v.id = newId(); const {photos, ...rest} = v; b.set(doc(fdb, 'visits', String(v.id)), plain({...rest, photoCount:0})); });
+        await b.commit();
+        part.forEach(v => photoCache.set(v.id, '[]'));
+        step(part.length);
+      }
+      for (const v of list.filter(v => (v.photos || []).length)){ await this.putVisit(v); step(1); }
+    },
     async putVisit(v){
       if (v.id == null) v.id = newId();
       const photos = [];
@@ -750,7 +768,7 @@ async function initStore(){
   try{ localStorage.setItem('travelMap.test','1'); localStorage.removeItem('travelMap.test'); store = makeMemStore(true); storeKind = 'ls'; return; }catch(e){}
   store = makeMemStore(false); storeKind = 'mem';
 }
-async function importMaps(src){
+async function importMaps(src, step = () => {}){
   let lastId = null, total = 0;
   for (const m of src){
     const names = new Set(maps.map(x => x.name));
@@ -759,6 +777,7 @@ async function importMaps(src){
     if (Array.isArray(m.tags)) nm.tags = m.tags; else if (Array.isArray(m.types)) nm.types = m.types;
     if (m.stamps && typeof m.stamps === 'object') nm.stamps = m.stamps;
     lastId = await store.putMap(nm);
+    const list = [];
     for (const v of (m.visits || [])){
       if (!Number.isInteger(v.pref) || v.pref < 1 || v.pref > 47) continue;
       const nv = {mapId:lastId, pref:v.pref, date:String(v.date||''), place:String(v.place||''), memo:String(v.memo||''),
@@ -768,11 +787,42 @@ async function importMaps(src){
       if (typeof v.tripId === 'string' && v.tripId) nv.tripId = v.tripId;
       ['tripOrder','km','tripKm'].forEach(k => { if (typeof v[k] === 'number' && isFinite(v[k])) nv[k] = v[k]; });
       if (typeof v.kmAuto === 'boolean') nv.kmAuto = v.kmAuto;
-      await store.putVisit(nv); total++;
+      list.push(nv);
     }
+    const add = n => { total += n; step(total); };
+    if (store.putVisits) await store.putVisits(list, add);
+    else for (const nv of list){ await store.putVisit(nv); add(1); }
+    // 保存できた件数を読み直して確認する
+    const saved = (await store.getVisits(lastId)).length;
+    if (saved !== list.length) throw new Error(`「${name}」は${list.length}件中${saved}件しか保存されていません`);
     maps = await store.getMaps();
   }
   return {lastId, total};
+}
+// 完了するまで閉じられない画面で、読み込みの進み具合を知らせる
+async function runImport(src){
+  const dlg = $('impDlg'), all = src.reduce((n,m) => n + (m.visits || []).filter(v => Number.isInteger(v.pref) && v.pref >= 1 && v.pref <= 47).length, 0);
+  const say = (title, text) => { $('impTitle').textContent = title; $('impMsg').textContent = text; };
+  let done = 0, last = Date.now();
+  const step = n => { done = n; last = Date.now(); $('impBar').value = n; say('読み込み中…', `${n} / ${all}件\nこの画面を閉じたり、再読み込みしたりしないでください`); };
+  const watch = setInterval(() => { if (Date.now() - last > 30000) $('impMsg').textContent = `${done} / ${all}件\n通信の応答を待っています。回線を確認して、このままお待ちください`; }, 5000);
+  const guard = e => { e.preventDefault(); e.returnValue = ''; };
+  const keep = e => e.preventDefault();
+  addEventListener('beforeunload', guard); dlg.addEventListener('cancel', keep);
+  const closer = e => { if (!$('impClose').hidden) return; e.stopPropagation(); e.preventDefault(); };
+  document.addEventListener('keydown', closer, true);
+  $('impBar').max = all || 1; $('impClose').hidden = true; step(0); dlg.showModal();
+  try{
+    const {lastId, total} = await importMaps(src, step);
+    clearTags(); await selectMap(lastId);
+    say('✅ 読み込みが完了しました', `${total}件すべての保存を確認しました（${src.length}個の新しいマップ）`);
+  }catch(x){
+    say('⚠ 読み込みに失敗しました', `${done} / ${all}件まで処理しました。途中のマップを削除してから、やり直してください\n（${x.code || x.message || x}）`);
+  }finally{
+    clearInterval(watch); removeEventListener('beforeunload', guard);
+    $('impClose').hidden = false;
+    $('impClose').onclick = () => { dlg.removeEventListener('cancel', keep); document.removeEventListener('keydown', closer, true); dlg.close(); };
+  }
 }
 // ---------- 確認ダイアログ ----------
 function ask(msg, okLabel = 'OK', cancelLabel = 'キャンセル'){
@@ -2183,9 +2233,7 @@ function bind(){
       if (Array.isArray(json.maps)) src = json.maps;
       else if (Array.isArray(json.visits)) src = [{name:'読み込んだマップ', visits:json.visits.map(v => ({...v, typeId:'t' + (v.type || 3)}))}];
       if (!src.length){ await notify('読み込めるデータがありませんでした'); return; }
-      const {lastId, total} = await importMaps(src);
-      clearTags(); await selectMap(lastId);
-      await notify(`${src.length}個のマップ（記録${total}件）を新しいマップとして読み込みました`);
+      await runImport(src);
     }catch(x){ await notify('ファイルを読み込めませんでした'); }
   });
 }
