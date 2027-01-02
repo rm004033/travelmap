@@ -1875,7 +1875,7 @@ function renderStamps(){
     const box = document.createElement('div');
     box.innerHTML = `<b>${esc(s[1])}</b><br>${note}<br><button type="button" class="btn small">${done ? '「まだ」にする' : '「行った」にする'}</button>`;
     box.querySelector('button').addEventListener('click', () => { sMap.closePopup(); toggleStamp(s); });
-    L.circleMarker([s[3], s[4]], {radius:s[0] === 'm' ? 6 : 8, weight:2, color:done ? '#333' : KINDS[s[0]][1], fillColor:done ? KINDS[s[0]][1] : '#fff', fillOpacity:1})
+    L.circleMarker([s[3], s[4]], {radius:6, weight:2, color:done ? '#333' : KINDS[s[0]][1], fillColor:done ? KINDS[s[0]][1] : '#fff', fillOpacity:1})
       .bindTooltip(s[1]).bindPopup(box).addTo(sLayer);
   });
 }
